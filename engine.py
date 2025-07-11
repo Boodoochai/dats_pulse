@@ -13,6 +13,7 @@ arena_log = logging.getLogger('arena_loger')
 log_log = logging.getLogger('log_loger')
 moves_log = logging.getLogger('moves_loger')
 
+
 class AntProtocolClient:
     def __init__(self, api_key: str, production: bool = False):
         self.api_key = api_key
@@ -24,12 +25,12 @@ class AntProtocolClient:
         """Регистрация игрока."""
         url = f"{self.base_url}/api/register"
         resp = self.session.post(url)
-        
+
         if resp.status_code != 200:
             print("Ошибка при регистрации")
-            print(resp.content) 
+            print(resp.content)
             exit(1)
-            
+
         resp.raise_for_status()
         return resp.json()
 
@@ -37,12 +38,12 @@ class AntProtocolClient:
         """Получить состояние арены: муравьи, враги, карта."""
         url = f"{self.base_url}/api/arena"
         resp = self.session.get(url)
-        
+
         if resp.status_code != 200:
             print("Ошибка при запросе арены")
-            print(resp.content) 
+            print(resp.content)
             exit(1)
-            
+
         resp.raise_for_status()
         return resp.json()
 
@@ -50,12 +51,12 @@ class AntProtocolClient:
         """Получить логи игрока."""
         url = f"{self.base_url}/api/logs"
         resp = self.session.get(url)
-        
+
         if resp.status_code != 200:
             print("Ошибка при запросе логов")
-            print(resp.content) 
+            print(resp.content)
             exit(1)
-            
+
         resp.raise_for_status()
         return resp.json()
 
@@ -75,15 +76,15 @@ class AntProtocolClient:
         # payload = {"moves": moves}
         payload = {}
         resp = self.session.post(url, json=payload)
-        
+
         if resp.status_code != 200:
             print("Ошибка при отпраке ходов")
-            print(resp.content) 
+            print(resp.content)
             exit(1)
-            
 
         resp.raise_for_status()
         return resp.json()
+
 
 def setup_logers(round_name: str):
     log_dir = round_name + '_logs'  # имя папки для логов
@@ -96,80 +97,97 @@ def setup_logers(round_name: str):
     arena_log_path = os.path.join(log_dir, 'arena.log')
     log_log_path = os.path.join(log_dir, 'log.log')
     moves_log_path = os.path.join(log_dir, 'moves.log')
-    
+
     reg_log.setLevel(logging.INFO)
     reg_handler = logging.FileHandler(reg_log_path)
     reg_handler.setFormatter(logging.Formatter('%(asctime)s - %(message)s'))
     reg_log.addHandler(reg_handler)
-    
+
     arena_log.setLevel(logging.INFO)
     arena_handler = logging.FileHandler(arena_log_path)
     arena_handler.setFormatter(logging.Formatter('%(asctime)s - %(message)s'))
     arena_log.addHandler(arena_handler)
-    
+
     log_log.setLevel(logging.INFO)
     log_handler = logging.FileHandler(log_log_path)
     log_handler.setFormatter(logging.Formatter('%(asctime)s - %(message)s'))
     log_log.addHandler(log_handler)
-    
+
     moves_log.setLevel(logging.INFO)
     moves_handler = logging.FileHandler(moves_log_path)
     moves_handler.setFormatter(logging.Formatter('%(asctime)s - %(message)s'))
     moves_log.addHandler(moves_handler)
 
+
 def start():
     client = AntProtocolClient(API_KEY, production=False)
-
+    print('=' * 40)
     print("Регистрация...")
     reg_info = client.register()
     # print(json.dumps(reg_info, indent=2, ensure_ascii=False))
-    
+    st_time = time.time()
     cur_round = reg_info['realm']
-    
+
     setup_logers(cur_round)
-    
+
     reg_log.info(reg_info)
 
     if (reg_info['lobbyEndsIn'] > 0):
         pass
 
-    while True:
+    en_time = time.time()
+    d_time = en_time - st_time
+    if d_time < reg_info['lobbyEndsIn']:
+        print('игра начнётся через:', reg_info['lobbyEndsIn'] - d_time, 'секунд.')
+        time.sleep(reg_info['lobbyEndsIn'] - d_time + 0.01)
+    else:
+        print('Игра началась', -reg_info['lobbyEndsIn'], 'секунд назад')
 
-        print("\nПолучение арены...")
+    while True:
+        print('-' * 40)
+        print("Получение арены...")
         arena = client.get_arena()
         arena_log.info(arena)
         # print(json.dumps(arena, indent=2, ensure_ascii=False))
 
+        print('Номер текущего раунда:', arena['turnNo'])
         start_time = time.time()
 
-        save_game_state.save_game_state(arena, cur_round)
+        print()
+        save_game_state.save_game_state(arena, cur_round[15:])
+        # save_game_state.save_game_state(arena, cur_round[17:])
 
-        print("\nПолучение логов...")
+        print()
+        print("Получение логов...")
         logs = client.get_logs()
         log_log.info(logs)
         # print(json.dumps(logs, indent=2, ensure_ascii=False))
-        
+
         moves = move_handler.do_moves(arena, logs)
-        
+
         moves_log.info(moves)
-        
-        
-        print("\nОтправка ходов...")
+
+        print()
+        print("Отправка ходов...")
         response = client.send_moves(moves)
         # print(json.dumps(response, indent=2, ensure_ascii=False))
-    
+
+        print()
         end_time = time.time()
         round_duration = end_time - start_time
+        print('На ход потрачено:', round_duration, 'секунд.')
+        print('Осталось примерно:', 300 - arena['turnNo'], 'раундов')
         if (round_duration > arena['nextTurnIn']):
             continue
         else:
+            print('До следующего хода жду', arena['nextTurnIn'] - round_duration + 0.01, 'секунд.')
             time.sleep(arena['nextTurnIn'] - round_duration + 0.01)
-    
-    
+
+
 def main():
     start()
+
 
 # Пример использования:
 if __name__ == "__main__":
     main()
-    
