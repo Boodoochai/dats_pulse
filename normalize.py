@@ -1,11 +1,12 @@
 def normalize_coordinates(game_state):
     """Нормализует координаты относительно поля 'spot'"""
-    if 'spot' not in game_state:
+    if 'state' not in game_state or 'spot' not in game_state['state']:
+        print(game_state)
         return game_state
 
     # Получаем координаты spot
-    spot_q = game_state['spot']['q']
-    spot_r = game_state['spot']['r']
+    spot_q = game_state['state']['spot']['q']
+    spot_r = game_state['state']['spot']['r']
 
     # Функция для нормализации координат
     def normalize(obj):
@@ -15,15 +16,15 @@ def normalize_coordinates(game_state):
         return obj
 
     # Нормализуем все объекты на карте
-    game_state['map'] = [normalize(tile) for tile in game_state['map']]
-    game_state['ants'] = [normalize(ant) for ant in game_state['ants']]
-    game_state['enemies'] = [normalize(enemy) for enemy in game_state['enemies']]
-    game_state['food'] = [normalize(food) for food in game_state['food']]
+    game_state['state']['map'] = [normalize(tile) for tile in game_state['state']['map']]
+    game_state['state']['ants'] = [normalize(ant) for ant in game_state['state']['ants']]
+    game_state['state']['enemies'] = [normalize(enemy) for enemy in game_state['state']['enemies']]
+    game_state['state']['food'] = [normalize(food) for food in game_state['state']['food']]
 
     # Нормализуем home
-    game_state['home'] = [normalize(home) for home in game_state['home']]
+    game_state['state']['home'] = [normalize(home) for home in game_state['state']['home']]
 
     # Нормализуем сам spot
-    game_state['spot'] = normalize(game_state['spot'])
+    game_state['state']['spot'] = normalize(game_state['state']['spot'])
 
     return game_state
