@@ -1,7 +1,7 @@
 import json
 import os
 
-from dats_pulse.save_game_state import get_round_filename, ensure_log_dir, LOG_DIR
+from save_game_state import get_round_filename, ensure_log_dir, LOG_DIR
 
 
 def load_game_log(round_id):

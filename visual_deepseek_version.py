@@ -3,8 +3,7 @@ import math
 import json
 import random
 from collections import deque
-
-from dats_pulse.test_version import AntProtocolClient
+from test_version import AntProtocolClient
 
 # Инициализация Pygame
 pygame.init()

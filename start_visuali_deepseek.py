@@ -2,9 +2,9 @@ import time
 
 import pygame
 
-from dats_pulse.load_game_state import load_game_log, list_available_rounds
-from dats_pulse.save_game_state import save_game_state, clear_game_log
-from dats_pulse.visual_deepseek_version import WIDTH, HEIGHT, HexMap, generate_test_json, BACKGROUND, TEXT_COLOR
+from load_game_state import load_game_log, list_available_rounds
+from save_game_state import save_game_state, clear_game_log
+from visual_deepseek_version import WIDTH, HEIGHT, HexMap, generate_test_json, BACKGROUND, TEXT_COLOR
 
 
 def main():
