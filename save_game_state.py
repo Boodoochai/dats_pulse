@@ -12,7 +12,7 @@ def ensure_log_dir():
 
 def get_round_filename(round_id):
     """Возвращает имя файла для указанного раунда"""
-    return os.path.join(LOG_DIR, f"round_{round_id:03d}.json")
+    return os.path.join(LOG_DIR, "round_" + round_id + ".json")
 
 
 def save_game_state(state, round_id):
