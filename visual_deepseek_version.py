@@ -37,6 +37,40 @@ HEX_COLORS = {
 HEX_SIZE = 30  # Радиус гекса (расстояние от центра до вершины)
 
 
+def draw_colored_text(surface, font, text, color_map, position):
+    """
+    Рисует текст с цветным выделением цифр согласно color_map
+    color_map: словарь {цифра: цвет}
+    """
+    x, y = position
+    current_text = ""
+    current_color = TEXT_COLOR
+
+    for char in text:
+        if char.isdigit():
+            # Если цифра, обрабатываем накопленный текст
+            if current_text:
+                text_surface = font.render(current_text, True, current_color)
+                surface.blit(text_surface, (x, y))
+                x += text_surface.get_width()
+                current_text = ""
+
+            # Рисуем цифру нужным цветом
+            digit = int(char)
+            color = color_map.get(digit, TEXT_COLOR)
+            digit_surface = font.render(char, True, color)
+            surface.blit(digit_surface, (x, y))
+            x += digit_surface.get_width()
+        else:
+            # Накопление обычного текста
+            current_text += char
+            current_color = TEXT_COLOR
+
+    # Рисуем оставшийся текст
+    if current_text:
+        text_surface = font.render(current_text, True, current_color)
+        surface.blit(text_surface, (x, y))
+
 class Hexagon:
     def __init__(self, q, r, hex_type=2):
         self.q = q  # Кубическая координата Q (столбец)
