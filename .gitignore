@@ -1,0 +1,46 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Logs and local config
+*.log
+*.env
+.env*
+secrets.json
+config.yaml
+
+# Virtual environment
+venv/
+env/
+.venv/
+
+# VS Code and PyCharm
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Test results
+*.out
+*.test
+*.coverage
+coverage/
+
+# Jupyter Notebook (если используете)
+.ipynb_checkpoints/
+
+# MyPy / Pyright
+.mypy_cache/
+.pyright/
+
+# Build
+dist/
+build/
+*.egg-info/
+
+# Cache
+.cache/
+__pypackages__/
