@@ -32,7 +32,7 @@ def main():
     def handle_round_input(text):
         nonlocal current_round, game_log, hex_map, current_index
         try:
-            round_id = int(text)
+            round_id = text
             game_log = load_game_log(round_id)
             current_round = round_id
             current_index = len(game_log) - 1 if game_log else 0
@@ -44,7 +44,7 @@ def main():
     def handle_save_input(text):
         nonlocal current_round
         try:
-            round_id = int(text)
+            round_id = text
             test_data = generate_test_json()
             save_game_state(test_data, round_id)
             return True
@@ -53,7 +53,7 @@ def main():
 
     def handle_clear_input(text):
         try:
-            round_id = int(text)
+            round_id = text
             clear_game_log(round_id)
             return True
         except ValueError:
