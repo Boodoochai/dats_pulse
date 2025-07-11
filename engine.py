@@ -176,7 +176,7 @@ def start():
         end_time = time.time()
         round_duration = end_time - start_time
         print('На ход потрачено:', round_duration, 'секунд.')
-        print('Осталось примерно:', 300 - arena['turnNo'], 'раундов')
+        print('Осталось:', 300 - arena['turnNo'], 'раундов')
         if (round_duration > arena['nextTurnIn']):
             continue
         else:
