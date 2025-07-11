@@ -119,11 +119,11 @@ def setup_logers(round_name: str):
 
 def start():
     client = AntProtocolClient(API_KEY, production=False)
-
+    print('=' * 40)
     print("Регистрация...")
     reg_info = client.register()
     # print(json.dumps(reg_info, indent=2, ensure_ascii=False))
-    
+    st_time = time.time()
     cur_round = reg_info['realm']
     
     setup_logers(cur_round)
@@ -132,19 +132,31 @@ def start():
 
     if (reg_info['lobbyEndsIn'] > 0):
         pass
+    
+    en_time = time.time()
+    d_time = en_time - st_time
+    if d_time < reg_info['lobbyEndsIn']:
+        print('игра начнётся через:', reg_info['lobbyEndsIn'] - d_time, 'секунд.')
+        time.sleep(reg_info['lobbyEndsIn'] - d_time + 0.01)
+    else:
+        print('Игра началась', -reg_info['lobbyEndsIn'], 'секунд назад')
 
     while True:
-
-        print("\nПолучение арены...")
+        print('-' * 40)
+        print("Получение арены...")
         arena = client.get_arena()
         arena_log.info(arena)
         # print(json.dumps(arena, indent=2, ensure_ascii=False))
-
+        
+        print('Номер текущего раунда:', arena['turnNo'])
         start_time = time.time()
 
-        save_game_state.save_game_state(arena, cur_round)
+        print()
+        save_game_state.save_game_state(arena, cur_round[15:])
+        # save_game_state.save_game_state(arena, cur_round[17:])
 
-        print("\nПолучение логов...")
+        print()
+        print("Получение логов...")
         logs = client.get_logs()
         log_log.info(logs)
         # print(json.dumps(logs, indent=2, ensure_ascii=False))
@@ -153,16 +165,20 @@ def start():
         
         moves_log.info(moves)
         
-        
-        print("\nОтправка ходов...")
+        print()
+        print("Отправка ходов...")
         response = client.send_moves(moves)
         # print(json.dumps(response, indent=2, ensure_ascii=False))
     
+        print()
         end_time = time.time()
         round_duration = end_time - start_time
+        print('На ход потрачено:', round_duration, 'секунд.')
+        print('Осталось примерно:', 300 - arena['turnNo'], 'раундов')
         if (round_duration > arena['nextTurnIn']):
             continue
         else:
+            print('До следующего хода жду', arena['nextTurnIn'] - round_duration + 0.01, 'секунд.')
             time.sleep(arena['nextTurnIn'] - round_duration + 0.01)
     
     
