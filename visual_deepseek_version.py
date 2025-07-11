@@ -3,6 +3,8 @@ import math
 import json
 import random
 from collections import deque
+
+from normalize import normalize_coordinates
 from test_version import AntProtocolClient
 
 # Инициализация Pygame
@@ -240,6 +242,8 @@ class HexMap:
     def load_from_json(self, json_data):
         """Загрузка данных из JSON в формате AntProtocol"""
         # Если данные имеют временную метку (из лога)
+        json_data = normalize_coordinates(json_data)
+
         if "state" in json_data:
             json_data = json_data["state"]
 
