@@ -366,13 +366,17 @@ class HexMap:
             "  3: Грязь (dirt)",
             "  4: Кислота (acid)",
             "  5: Камень (rock)",
-            "  6: Дом (home)",
-            "Управление: SPACE - новый рандомный тур, R - сброс"
+            "  6: Дом (home)"
         ]
+
+        info_height = len(info_text) * 25 + 10
+        info_rect = pygame.Rect(WIDTH - 330, HEIGHT - info_height - 100, 340, info_height)
+        pygame.draw.rect(surface, (30, 35, 45, 220), info_rect)
+        pygame.draw.rect(surface, (80, 90, 110), info_rect, 1)
 
         for i, text in enumerate(info_text):
             text_surface = font.render(text, True, TEXT_COLOR)
-            surface.blit(text_surface, (10, 10 + i * 25))
+            surface.blit(text_surface, (WIDTH - 310, HEIGHT - info_height + 10 + i * 25 - 100))
 
 
 def generate_test_json(round_id = None):

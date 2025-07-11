@@ -156,6 +156,10 @@ def main():
         # Рисуем игровое состояние
         if hex_map:
             hex_map.draw(screen, font)
+        else:
+            # Отображение сообщения при отсутствии данных
+            text = font.render("No game data loaded. Press S to save random test state.", True, TEXT_COLOR)
+            screen.blit(text, (WIDTH // 2 - 200, HEIGHT // 2))
 
         # Отображение информации
         info_y = 10
