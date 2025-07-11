@@ -8,6 +8,7 @@ __pycache__/
 *.env
 .env*
 secrets.json
+game_log.json
 config.yaml
 
 # Virtual environment
