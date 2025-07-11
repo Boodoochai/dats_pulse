@@ -5,6 +5,7 @@ import os
 import move_handler
 import save_game_state
 import time
+import memory
 
 API_KEY = "7cb1df6c-f361-4c57-b833-bf2e96d95268"
 
@@ -143,6 +144,8 @@ def start():
     else:
         print('Игра началась', -reg_info['lobbyEndsIn'], 'секунд назад')
 
+    mem = memory.memmory()
+
     while True:
         print('-' * 40)
         print("Получение арены...")
@@ -163,7 +166,7 @@ def start():
         log_log.info(logs)
         # print(json.dumps(logs, indent=2, ensure_ascii=False))
 
-        moves = move_handler.do_moves(arena, logs)
+        moves = move_handler.do_moves(arena, logs, mem)
 
         moves_log.info(moves)
 
