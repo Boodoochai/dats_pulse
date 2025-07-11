@@ -1,95 +1,75 @@
 import requests
-import time
-import random
 
-# === НАСТРОЙКИ ===
-API_BASE_URL = "https://games.datsteam.dev/api"  # Поменяй на финальный URL при необходимости
-TEAM_TOKEN = "ваш_токен_от_капитана"
+class AntProtocolClient:
+    def __init__(self, api_key: str, production: bool = False):
+        self.api_key = api_key
+        self.base_url = "https://games.datsteam.dev" if production else "https://games-test.datsteam.dev"
+        self.session = requests.Session()
+        self.session.headers.update({"X-Auth-Token": self.api_key, "Content-Type": "application/json"})
 
-HEADERS = {
-    "Authorization": f"Bearer {TEAM_TOKEN}",
-    "Content-Type": "application/json"
-}
+    def register(self):
+        """Регистрация игрока."""
+        url = f"{self.base_url}/api/register"
+        resp = self.session.post(url)
+        resp.raise_for_status()
+        return resp.json()
 
-# === API: получение информации о себе ===
-def get_me():
-    response = requests.get(f"{API_BASE_URL}/v1/team/me", headers=HEADERS)
-    response.raise_for_status()
-    return response.json()
+    def get_arena(self):
+        """Получить состояние арены: муравьи, враги, карта."""
+        url = f"{self.base_url}/api/arena"
+        resp = self.session.get(url)
+        resp.raise_for_status()
+        return resp.json()
 
-# === API: регистрация на раунд ===
-def register_for_round(round_id: str):
-    response = requests.post(f"{API_BASE_URL}/v1/round/{round_id}/register", headers=HEADERS)
-    if response.status_code == 409:
-        print("Уже зарегистрированы на раунд")
-    else:
-        response.raise_for_status()
-    print("✅ Зарегистрирован на раунд", round_id)
+    def get_logs(self):
+        """Получить логи игрока."""
+        url = f"{self.base_url}/api/logs"
+        resp = self.session.get(url)
+        resp.raise_for_status()
+        return resp.json()
 
-# === API: получить информацию о текущем раунде ===
-def get_current_round():
-    response = requests.get(f"{API_BASE_URL}/v1/round/current", headers=HEADERS)
-    response.raise_for_status()
-    return response.json()
+    def send_moves(self, moves: list):
+        """
+        Отправить ходы муравьёв.
+        moves: список команд вида
+        [
+          {
+            "ant": "uuid муравья",
+            "path": [{"q": 1, "r": 2}, {"q": 1, "r": 3}]
+          },
+          ...
+        ]
+        """
+        url = f"{self.base_url}/api/move"
+        payload = {}
+        resp = self.session.post(url, json=payload)
+        print(resp.content)
+        resp.raise_for_status()
+        return resp.json()
 
-# === API: получить состояние карты и юнитов ===
-def get_game_state(round_id: str):
-    response = requests.get(f"{API_BASE_URL}/v1/round/{round_id}/state", headers=HEADERS)
-    response.raise_for_status()
-    return response.json()
-
-# === API: отдать команды юнитам ===
-def post_orders(round_id: str, orders: list):
-    payload = {"orders": orders}
-    response = requests.post(f"{API_BASE_URL}/v1/round/{round_id}/order", headers=HEADERS, json=payload)
-    response.raise_for_status()
-    print("✅ Команды отправлены")
-
-
-# === Простая стратегия-заглушка ===
-def run_bot():
-    me = get_me()
-    print("👑 Команда:", me["name"])
-
-    round_info = get_current_round()
-    round_id = round_info["id"]
-    print("🎯 Текущий раунд:", round_id)
-
-    register_for_round(round_id)
-
-    while True:
-        try:
-            state = get_game_state(round_id)
-            units = state.get("ants", [])
-            my_units = [u for u in units if u["teamId"] == me["id"]]
-
-            orders = []
-
-            for unit in my_units:
-                # Заглушка: двигаемся случайно на 1 гекс рядом
-                q, r = unit["position"]["q"], unit["position"]["r"]
-                directions = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, -1), (-1, 1)]
-                dq, dr = random.choice(directions)
-                target = {"q": q + dq, "r": r + dr}
-                orders.append({
-                    "unitId": unit["id"],
-                    "path": [target]
-                })
-
-            if orders:
-                post_orders(round_id, orders)
-            else:
-                print("🛌 Нет юнитов для действий")
-
-            time.sleep(2)  # соответствие длине хода
-
-        except requests.HTTPError as e:
-            print("❌ Ошибка запроса:", e)
-            break
-        except KeyboardInterrupt:
-            print("⏹ Остановлено вручную")
-            break
-
-
+# Пример использования:
 if __name__ == "__main__":
-    run_bot()
+    import json
+
+    API_KEY = "7cb1df6c-f361-4c57-b833-bf2e96d95268"
+
+    client = AntProtocolClient(API_KEY, production=False)
+
+    print("Регистрация...")
+    reg_info = client.register()
+    print(json.dumps(reg_info, indent=2, ensure_ascii=False))
+
+    print("\nПолучение арены...")
+    arena = client.get_arena()
+    print(json.dumps(arena, indent=2, ensure_ascii=False))
+
+    print("\nПолучение логов...")
+    logs = client.get_logs()
+    print(json.dumps(logs, indent=2, ensure_ascii=False))
+
+    if (reg_info['lobbyEndsIn'] <= 0):
+        # Пример отправки ходов (пустой список - без ходов)
+        print("\nОтправка ходов...")
+        response = client.send_moves([])
+        print(json.dumps(response, indent=2, ensure_ascii=False))
+    
