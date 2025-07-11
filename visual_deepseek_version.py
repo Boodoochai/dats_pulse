@@ -8,7 +8,7 @@ from dats_pulse.test_version import AntProtocolClient
 
 # Инициализация Pygame
 pygame.init()
-WIDTH, HEIGHT = 1200, 800
+WIDTH, HEIGHT = 2000, 800
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
 pygame.display.set_caption("AntProtocol Visualizer - Fixed Hex Grid")
 clock = pygame.time.Clock()

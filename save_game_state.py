@@ -31,3 +31,13 @@ def save_game_state(state, filename="game_log.json"):
         json.dump(data, f, indent=2)
 
     print(f"Состояние сохранено в {filename}, всего состояний: {len(data)}")
+
+def clear_game_log(filename="game_log.json"):
+    """Очищает файл лога, сохраняя его как пустой JSON-массив"""
+    try:
+        # Записываем пустой массив в файл
+        with open(filename, 'w') as f:
+            json.dump([], f, indent=2)
+        print(f"Файл {filename} успешно очищен")
+    except Exception as e:
+        print(f"Ошибка при очистке файла: {e}")
