@@ -3,6 +3,8 @@ import json
 import logging
 import os
 import move_handler
+import save_game_state
+import time
 
 API_KEY = "7cb1df6c-f361-4c57-b833-bf2e96d95268"
 
@@ -70,7 +72,8 @@ class AntProtocolClient:
         ]
         """
         url = f"{self.base_url}/api/move"
-        payload = {"moves": moves}
+        # payload = {"moves": moves}
+        payload = {}
         resp = self.session.post(url, json=payload)
         
         if resp.status_code != 200:
@@ -137,12 +140,16 @@ def start():
         arena_log.info(arena)
         # print(json.dumps(arena, indent=2, ensure_ascii=False))
 
+        start_time = time.time()
+
+        save_game_state.save_game_state(arena, cur_round)
+
         print("\nПолучение логов...")
         logs = client.get_logs()
         log_log.info(logs)
         # print(json.dumps(logs, indent=2, ensure_ascii=False))
         
-        moves = move_handler
+        moves = move_handler.do_moves(arena, logs)
         
         moves_log.info(moves)
         
@@ -150,6 +157,13 @@ def start():
         print("\nОтправка ходов...")
         response = client.send_moves(moves)
         # print(json.dumps(response, indent=2, ensure_ascii=False))
+    
+        end_time = time.time()
+        round_duration = end_time - start_time
+        if (round_duration > arena['nextTurnIn']):
+            continue
+        else:
+            time.sleep(arena['nextTurnIn'] - round_duration + 0.01)
     
     
 def main():
