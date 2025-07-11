@@ -1,5 +1,6 @@
 import os
 import json
+import re
 import time
 
 # Папка для хранения логов раундов
@@ -10,18 +11,26 @@ def ensure_log_dir():
     if not os.path.exists(LOG_DIR):
         os.makedirs(LOG_DIR)
 
+def sanitize_filename(name):
+    """Преобразует строку в безопасное имя файла"""
+    # Заменяем запрещенные символы на подчеркивания
+    name = re.sub(r'[\\/*?:"<>|]', '_', name)
+    # Убираем начальные/конечные пробелы
+    return name.strip()
+
 def get_round_filename(round_id):
     """Возвращает имя файла для указанного раунда"""
-    return os.path.join(LOG_DIR, "round_" + round_id + ".json")
+    safe_name = sanitize_filename(str(round_id))
+    return os.path.join(LOG_DIR, f"{safe_name}.json")
 
 
 def save_game_state(state, round_id):
-    """
-    Сохраняет игровое состояние для указанного раунда.
-    Создает новый файл или добавляет в существующий.
-    """
+    """Сохраняет состояние для указанного раунда (round_id - любая строка)"""
     ensure_log_dir()
     filename = get_round_filename(round_id)
+
+    if isinstance(state, dict):
+        state['round_info'] = f"Сохранено в раунд: {round_id}"
 
     # Проверяем существование файла
     if os.path.exists(filename):

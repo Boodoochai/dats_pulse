@@ -371,7 +371,7 @@ class HexMap:
             surface.blit(text_surface, (10, 10 + i * 25))
 
 
-def generate_test_json():
+def generate_test_json(round_id = None):
     """Генерация тестовых данных в формате JSON"""
     # Создаем гексы
     map_data = []
@@ -417,7 +417,7 @@ def generate_test_json():
     # Домашние гексы
     home = [{"q": 0, "r": 0}, {"q": 1, "r": 0}]
 
-    return {
+    test_data = {
         "ants": ants,
         "enemies": enemies,
         "food": food,
@@ -428,6 +428,10 @@ def generate_test_json():
         "spot": {"q": 0, "r": 0},
         "turnNo": random.randint(1, 100)
     }
+    if round_id:
+        test_data['round_info'] = f"Тестовые данные для раунда: {round_id}"
+
+    return test_data
 
 
 # client = AntProtocolClient("7cb1df6c-f361-4c57-b833-bf2e96d95268", production=False)

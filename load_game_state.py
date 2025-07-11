@@ -22,16 +22,14 @@ def load_game_log(round_id):
 
 
 def list_available_rounds():
-    """Возвращает список доступных раундов"""
+    """Возвращает список доступных раундов (как они сохранены)"""
     ensure_log_dir()
     rounds = []
 
     for filename in os.listdir(LOG_DIR):
-        if filename.startswith("round_") and filename.endswith(".json"):
-            try:
-                round_id = int(filename[6:-5])
-                rounds.append(round_id)
-            except:
-                continue
+        if filename.endswith(".json"):
+            # Извлекаем оригинальное имя раунда из имени файла
+            round_name = filename[:-5]  # Убираем .json
+            rounds.append(round_name)
 
     return sorted(rounds)

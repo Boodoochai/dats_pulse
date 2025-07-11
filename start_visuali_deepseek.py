@@ -31,32 +31,32 @@ def main():
 
     def handle_round_input(text):
         nonlocal current_round, game_log, hex_map, current_index
-        try:
-            round_id = text
-            game_log = load_game_log(round_id)
-            current_round = round_id
-            current_index = len(game_log) - 1 if game_log else 0
-            hex_map = HexMap(game_log[current_index]) if game_log else None
+        # Просто используем текст как есть
+        game_log = load_game_log(text)
+        if game_log:
+            current_round = text
+            current_index = len(game_log) - 1
+            hex_map = HexMap(game_log[current_index])
             return True
-        except ValueError:
-            return False
+        return False
 
     def handle_save_input(text):
         nonlocal current_round
         try:
-            round_id = text
             test_data = generate_test_json()
-            save_game_state(test_data, round_id)
+            save_game_state(test_data, text)
+            current_round = text  # Обновляем текущий раунд
             return True
-        except ValueError:
+        except Exception as e:
+            print(f"Ошибка сохранения: {e}")
             return False
 
     def handle_clear_input(text):
         try:
-            round_id = text
-            clear_game_log(round_id)
+            clear_game_log(text)
             return True
-        except ValueError:
+        except Exception as e:
+            print(f"Ошибка очистки: {e}")
             return False
 
     running = True
@@ -91,8 +91,7 @@ def main():
 
                     else:
                         # Добавление символа
-                        if event.unicode.isdigit():
-                            input_text += event.unicode
+                        input_text += event.unicode
 
                 else:
                     # Основные команды
@@ -168,22 +167,37 @@ def main():
             "  L: загрузить раунд",
             "  S: сохранить состояние в раунд",
             "  C: очистить раунд",
-            "  ←/→: предыдущее/следующее состояние",
+            "  </>: предыдущее/следующее состояние",
             "  Home/End: первое/последнее состояние",
             "  Пробел: автовоспроизведение",
-            "  ↑/↓: скорость воспроизведения"
+            "  ^/v: скорость воспроизведения"
         ]
 
         # Список доступных раундов
         available_rounds = list_available_rounds()
-        if available_rounds:
-            info_lines.append(f"Доступные раунды: {', '.join(map(str, available_rounds))}")
 
-        # Отображаем информацию
-        for line in info_lines:
+        # Изменение здесь: разбиваем информацию на два столбца
+        # Левый столбец - основная информация
+        left_column = info_lines
+        left_width = max(font.size(line)[0] for line in info_lines) if info_lines else 0
+
+        # Правый столбец - доступные раунды
+        right_column = []
+        if available_rounds:
+            # Разбиваем список раундов на строки по 10 раундов
+            chunks = [available_rounds[i:i + 10] for i in range(0, len(available_rounds), 10)]
+            right_column = [f"Доступные раунды:"] + [", ".join(map(str, chunk)) for chunk in chunks]
+
+        # Отображаем левый столбец
+        for i, line in enumerate(left_column):
             text_surface = font.render(line, True, TEXT_COLOR)
-            screen.blit(text_surface, (10, info_y))
-            info_y += 25
+            screen.blit(text_surface, (10, 10 + i * 25))
+
+        # Отображаем правый столбец
+        for i, line in enumerate(right_column):
+            text_surface = font.render(line, True, TEXT_COLOR)
+            # Позиционируем справа с отступом
+            screen.blit(text_surface, (WIDTH - 400, 10 + i * 25))
 
         # Отображение ввода
         if input_active:
