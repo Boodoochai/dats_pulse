@@ -68,21 +68,26 @@ def build_graph(mem):
     return graph, cost_map
 
 
+import heapq
+import math
+from collections import defaultdict
+
+
 def find_path(start, target, graph, values, cost_map, max_cost, mem):
     """
     Находит оптимальный путь с помощью модифицированного алгоритма Дейкстры
-    с учетом значений клеток и ограничения по стоимости
+    с учетом значений клеток и ограничения по стоимости.
+    Возвращает путь без стартовой позиции.
     """
-    # Инициализация
+    # Инициализация структур данных
     best_scores = defaultdict(lambda: -math.inf)
-    best_paths = {}
+    prev = {}
     costs = {}
-    queue = []
+    visited = set()
 
     # Проверяем, что стартовая позиция доступна
     if start not in graph:
-        # Если стартовая позиция не в графе (например, на камне),
-        # пытаемся найти ближайшую доступную позицию
+        # Если стартовая позиция не в графе, ищем ближайшую доступную
         for neighbor in mem.get_neighbors(start[0], start[1]):
             if neighbor in graph:
                 start = neighbor
@@ -92,48 +97,79 @@ def find_path(start, target, graph, values, cost_map, max_cost, mem):
 
     # Начальная позиция
     best_scores[start] = values.get(start, 0)
-    best_paths[start] = [start]
     costs[start] = 0
-    heapq.heappush(queue, (-best_scores[start], start))
+    prev[start] = None
+
+    # Очередь с приоритетом (приоритет = -score, чтобы heapq работал как max-heap)
+    queue = [(-best_scores[start], start)]
+    heapq.heapify(queue)
+
+    best_final_score = -math.inf
+    best_final_node = None
 
     while queue:
-        _, current = heapq.heappop(queue)
+        # Извлекаем узел с наивысшим score (из-за отрицательного приоритета)
+        neg_score, current = heapq.heappop(queue)
+        current_score = -neg_score
 
-        # Если достигли цели, возвращаем путь
+        if current in visited:
+            continue
+        visited.add(current)
+
+        # Если достигли цели, запоминаем как возможный результат
         if current == target:
-            return best_paths[current][1:]  # Исключаем стартовую позицию
+            if current_score > best_final_score:
+                best_final_score = current_score
+                best_final_node = current
 
         # Перебираем соседей
         for neighbor in graph.get(current, []):
+            if neighbor in visited:
+                continue
+
             # Получаем стоимость перехода
             move_cost = cost_map.get(neighbor, 1)
-
-            # Рассчитываем новую стоимость пути
             new_cost = costs[current] + move_cost
 
-            # Проверяем ограничение по скорости
+            # Проверяем ограничение по стоимости
             if new_cost > max_cost:
                 continue
 
             # Рассчитываем новое значение пути
             neighbor_value = values.get(neighbor, 0)
-            new_score = best_scores[current] + neighbor_value
+            new_score = current_score + neighbor_value
 
-            # Если нашли лучший путь
-            if new_score > best_scores.get(neighbor, -math.inf):
+            # Если нашли лучший путь или более дешевый путь с тем же score
+            if new_score > best_scores.get(neighbor, -math.inf) or (
+                    math.isclose(new_score, best_scores.get(neighbor, -math.inf)) and
+                    new_cost < costs.get(neighbor, math.inf)):
                 best_scores[neighbor] = new_score
                 costs[neighbor] = new_cost
-                new_path = best_paths[current] + [neighbor]
-                best_paths[neighbor] = new_path
+                prev[neighbor] = current
+
+                # Добавляем в очередь с новым приоритетом
                 heapq.heappush(queue, (-new_score, neighbor))
 
-    # Если не достигли цели, возвращаем лучший найденный путь
-    if best_paths:
-        # Находим клетку с максимальной ценностью в пределах досягаемости
-        best_pos = max(best_paths.keys(), key=lambda p: best_scores[p])
-        return best_paths[best_pos]  # Исключаем стартовую позицию
+    # Восстанавливаем путь до цели или лучшей достижимой точки
+    path = []
+    node = target if best_final_node is not None else None
 
-    return []  # Нет доступных путей
+    # Если не достигли цели, ищем узел с максимальным score
+    if node is None and best_scores:
+        # Находим узел с максимальным значением в пределах стоимости
+        reachable_nodes = [node for node, cost in costs.items() if cost <= max_cost]
+        if reachable_nodes:
+            node = max(reachable_nodes, key=lambda n: best_scores[n])
+
+    # Восстанавливаем путь от конечного узла к старту
+    while node is not None and node != start:
+        path.append(node)
+        node = prev.get(node, None)
+
+    # Разворачиваем путь (от старта к цели)
+    path.reverse()
+
+    return path
 
 
 def get_speed(ant_type):
