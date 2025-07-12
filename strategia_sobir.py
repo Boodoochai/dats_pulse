@@ -15,7 +15,7 @@ FRONTIER_BONUS = 3.0  # Бонус за "фронтирные" клетки (г�
 VISION_BONUS = 1.5  # Бонус за клетки с хорошим обзором
 
 DISTANCE_WEIGHT = 0.3  # Коэффициент влияния расстояния на выбор цели
-MAX_FOOD_CAPACITY = 4  # Максимальная вместимость муравья
+MAX_FOOD_CAPACITY = 5  # Максимальная вместимость муравья
 HOME_BONUS = 50.0      # Бонус за клетку улья
 # FOOD_BONUS = 10.0       # Базовый бонус за еду
 SAME_FOOD_BONUS = 15.0  # Бонус за еду того же типа
@@ -40,6 +40,12 @@ def kryt_sobir(mem, ant, x, y) -> float:
     has_food = ant.get('food', {}).get('amount', 0) > 0
     food_type = ant.get('food', {}).get('type', None)
     is_full = ant.get('food', {}).get('amount', 0) >= MAX_FOOD_CAPACITY
+
+    if cell_pos in mem.home:
+        if is_full:
+            return 100
+        else:
+            return -100
 
     # 2. Если муравей полностью загружен едой
     if is_full:
@@ -116,6 +122,11 @@ def priyat(mem, ant, x, y) -> float:
     has_food = ant.get('food', {}).get('amount', 0) > 0
     is_full = ant.get('food', {}).get('amount', 0) >= MAX_FOOD_CAPACITY
 
+    if pos in mem.home:
+        if is_full:
+            return 100
+        else:
+            return -100
     # Получаем состояние муравья (только для собирателей)
     is_worker = ant_type == 0
 
