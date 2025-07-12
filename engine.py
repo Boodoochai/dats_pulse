@@ -10,7 +10,7 @@ import strategia_sobir
 
 API_KEY = "7cb1df6c-f361-4c57-b833-bf2e96d95268"
 
-pereriv_time = 5
+pereriv_time = 5 * 60
 
 reg_log = logging.getLogger('reg_loger')
 arena_log = logging.getLogger('arena_loger')
@@ -144,12 +144,12 @@ def start():
     d_time = en_time - st_time
     if d_time < reg_info['lobbyEndsIn']:
         print('игра начнётся через:', reg_info['lobbyEndsIn'] - d_time, 'секунд.')
-        while (reg_info['lobbyEndsIn'] - d_time > 1):
+        while (reg_info['lobbyEndsIn'] + 1 - d_time > 1):
             time.sleep(1)
             en_time = time.time()
             d_time = en_time - st_time
         else:
-            time.sleep(reg_info['lobbyEndsIn'] - d_time)
+            time.sleep(reg_info['lobbyEndsIn'] + 1 - d_time)
     else:
         print('Игра началась', -reg_info['lobbyEndsIn'], 'секунд назад')
 
@@ -190,7 +190,7 @@ def start():
         else:
             strategia_sobir.ACID_PENALTY = -100
         if (arena['turnNo'] - last_move >= 55):
-            mem = memory.Memory()
+            
             last_move = arena['turnNo']
         moves = move_handler.do_moves(arena, logs, mem)
         en_time = time.time()
@@ -198,7 +198,7 @@ def start():
         print('Обработка ходов заняла:', d_time, 'секунд.')
         
         moves_log.info(moves)
-
+        mem = memory.Memory()
         print()
         print("Отправка ходов...")
         st_time = time.time()
@@ -208,12 +208,12 @@ def start():
             en_time = time.time()
             d_time = en_time - st_time
 
-            while (pereriv_time - d_time > 1):
+            while (pereriv_time + 10 - d_time > 1):
                 time.sleep(1)
                 en_time = time.time()
                 d_time = en_time - st_time
             else:
-                time.sleep(pereriv_time - d_time + 0.1)
+                time.sleep(pereriv_time + 10 - d_time + 0.1)
                 return
         # print(json.dumps(response, indent=2, ensure_ascii=False))
         en_time = time.time()
@@ -231,7 +231,7 @@ def start():
         end_time = time.time()
         round_duration = end_time - start_time
         print('На ход потрачено:', round_duration, 'секунд.')
-        print('Осталось:', 420 - arena['turnNo'], 'раундов')
+        print('Осталось:', 300 - arena['turnNo'], 'раундов')
         # print('Осталось:', 300 - arena['turnNo'], 'раундов')
         print('Текущий счёт:', arena['score'])
         if (round_duration > arena['nextTurnIn']):
