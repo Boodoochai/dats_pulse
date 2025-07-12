@@ -15,8 +15,8 @@ FRONTIER_BONUS = 3.0  # Бонус за "фронтирные" клетки (г�
 VISION_BONUS = 1.5  # Бонус за клетки с хорошим обзором
 
 DISTANCE_WEIGHT = 0.3  # Коэффициент влияния расстояния на выбор цели
-MAX_FOOD_CAPACITY = 10  # Максимальная вместимость муравья
-HOME_BONUS = 100.0      # Бонус за клетку улья
+MAX_FOOD_CAPACITY = 4  # Максимальная вместимость муравья
+HOME_BONUS = 50.0      # Бонус за клетку улья
 FOOD_BONUS = 10.0       # Базовый бонус за еду
 SAME_FOOD_BONUS = 15.0  # Бонус за еду того же типа
 PREFERRED_FOOD_BONUS = 5.0  # Бонус за предпочитаемые типы еды
@@ -179,10 +179,10 @@ def priyat(mem, ant, x, y) -> float:
     return score
 
 # Новые константы для коридоров
-MAX_FOOD_CAPACITY = 10
+MAX_FOOD_CAPACITY = 4
 CORRIDOR_LENGTH = 5
-ENTRANCE_CORRIDOR_PENALTY = -50.0
-EXIT_CORRIDOR_PENALTY = -40.0
+ENTRANCE_CORRIDOR_PENALTY = -500.0
+EXIT_CORRIDOR_PENALTY = -400.0
 ENTRANCE_FULL_BONUS = 20.0
 EXIT_EMPTY_BONUS = 15.0
 
