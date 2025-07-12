@@ -16,7 +16,7 @@ VISION_BONUS = 1.5  # Бонус за клетки с хорошим обзор�
 DISTANCE_WEIGHT = 0.3  # Коэффициент влияния расстояния на выбор цели
 
 
-def kryt(mem, x, y) -> float:
+def kryt(mem, ant, x, y) -> float:
     """
     Оценивает стратегическую важность клетки для разведки:
     - Исследование неизвестных территорий
@@ -57,7 +57,7 @@ def kryt(mem, x, y) -> float:
     return score
 
 
-def priyat(mem, x, y) -> float:
+def priyat(mem, ant, x, y) -> float:
     """
     Оценивает непосредственную привлекательность клетки:
     - Безопасность
@@ -93,7 +93,7 @@ def priyat(mem, x, y) -> float:
     return score
 
 
-def find_target(mem, unit_id, kryt_func, priyat_func):
+def find_target(mem, ant, unit_id, kryt_func, priyat_func):
     """
     Находит лучшую цель для юнита на основе комбинации:
     - Крутости (kryt_func)
@@ -152,8 +152,8 @@ def find_target(mem, unit_id, kryt_func, priyat_func):
         normalized_dist = dist / max(1, max_distance)
 
         # Вычисляем оценки
-        k = kryt_func(mem, pos[0], pos[1])
-        p = priyat_func(mem, pos[0], pos[1])
+        k = kryt_func(mem, ant, pos[0], pos[1])
+        p = priyat_func(mem, ant, pos[0], pos[1])
 
         # Комбинированная оценка с учетом расстояния
         score = (k + p) - DISTANCE_WEIGHT * normalized_dist

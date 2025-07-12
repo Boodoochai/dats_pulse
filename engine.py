@@ -160,10 +160,14 @@ def start():
 
         print()
         print("Получение логов...")
+        st_time = time.time()
         logs = client.get_logs()
         log_log.info(logs)
         # print(json.dumps(logs, indent=2, ensure_ascii=False))
-
+        en_time = time.time()
+        d_time = en_time - st_time
+        print('Запрос логов занял:', d_time, 'секунд.')
+        
         moves = move_handler.do_moves(arena, logs, mem)
 
         moves_log.info(moves)

@@ -36,7 +36,7 @@ def move_unit(arena, mem, unit_id, kryt, priyat, target) -> list:
     values = {}
     for pos in graph.keys():
         # Комбинируем привлекательность и крутость
-        values[pos] = priyat(pos[0], pos[1]) + kryt(pos[0], pos[1])
+        values[pos] = priyat(ant, pos[0], pos[1]) + kryt(ant, pos[0], pos[1])
 
     # Находим оптимальный путь
     path = find_path(start, target, graph, values, cost_map, speed, mem)
@@ -204,7 +204,7 @@ def do_moves(arena, logs, mem):
 
 
         if ant_type == 0:
-            f_kryt = strategia_sobir.kryt
+            f_kryt = strategia_sobir.kryt_sobir
             f_priyat = strategia_sobir.priyat
         if ant_type == 1:
             f_kryt = strategia_voin.kryt
@@ -214,12 +214,12 @@ def do_moves(arena, logs, mem):
             f_priyat = strategia_razved.priyat
         # Находим цель для этого муравья
         target = strategia_razved.find_target(
-            mem, unit_id, f_kryt, f_priyat)
+            mem, ant, unit_id, f_kryt, f_priyat)
 
         # Вычисляем путь
         path = move_unit(arena, mem, unit_id,
-                         lambda x, y: f_kryt(mem, x, y),
-                         lambda x, y: f_priyat(mem, x, y),
+                         lambda ant, x, y: f_kryt(mem, ant, x, y),
+                         lambda ant, x, y: f_priyat(mem, ant, x, y),
                         target)
 
         # Преобразуем путь в формат API
