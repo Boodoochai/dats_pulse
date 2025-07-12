@@ -157,8 +157,6 @@ def start():
         mem.update_from_arena(arena)
 
         print()
-        save_game_state.save_game_state(arena, cur_round[15:])
-        # save_game_state.save_game_state(arena, cur_round[17:])
 
         print()
         print("Получение логов...")
@@ -175,11 +173,16 @@ def start():
         response = client.send_moves(moves)
         # print(json.dumps(response, indent=2, ensure_ascii=False))
 
+        arena['state']['moves'] = moves
+        save_game_state.save_game_state(arena, cur_round[15:])
+        # save_game_state.save_game_state(arena, cur_round[17:])
+
         print()
         end_time = time.time()
         round_duration = end_time - start_time
         print('На ход потрачено:', round_duration, 'секунд.')
-        print('Осталось:', 300 - arena['turnNo'], 'раундов')
+        print('Осталось:', 420 - arena['turnNo'], 'раундов')
+        # print('Осталось:', 300 - arena['turnNo'], 'раундов')
         print('Текущий счёт:', arena['score'])
         if (round_duration > arena['nextTurnIn']):
             continue
