@@ -75,7 +75,7 @@ class AntProtocolClient:
         """
         url = f"{self.base_url}/api/move"
         # payload = {"moves": moves}
-        payload = {}
+        payload = {"moves": moves}
         resp = self.session.post(url, json=payload)
 
         if resp.status_code != 200:
@@ -150,11 +150,11 @@ def start():
         print('-' * 40)
         print("Получение арены...")
         arena = client.get_arena()
-        arena_log.info(arena)
         # print(json.dumps(arena, indent=2, ensure_ascii=False))
-
         print('Номер текущего раунда:', arena['turnNo'])
         start_time = time.time()
+        arena_log.info(arena)
+        mem.update_from_arena(arena)
 
         print()
         save_game_state.save_game_state(arena, cur_round[15:])
