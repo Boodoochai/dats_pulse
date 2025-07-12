@@ -162,7 +162,7 @@ def find_path(start, target, graph, values, cost_map, max_cost, mem):
             node = max(reachable_nodes, key=lambda n: best_scores[n])
 
     # Восстанавливаем путь от конечного узла к старту
-    while node is not None and node != start:
+    while node is not None:
         path.append(node)
         node = prev.get(node, None)
 
