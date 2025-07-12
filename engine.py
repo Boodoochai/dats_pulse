@@ -6,6 +6,7 @@ import move_handler
 import save_game_state
 import time
 import memory
+import strategia_sobir
 
 API_KEY = "7cb1df6c-f361-4c57-b833-bf2e96d95268"
 
@@ -145,7 +146,7 @@ def start():
         print('Игра началась', -reg_info['lobbyEndsIn'], 'секунд назад')
 
     mem = memory.Memory()
-
+    last_move = -1
     while True:
         print('-' * 40)
         print("Получение арены...")
@@ -153,6 +154,8 @@ def start():
         arena = client.get_arena()
         # print(json.dumps(arena, indent=2, ensure_ascii=False))
         print('Номер текущего раунда:', arena['turnNo'])
+        if (last_move == -1):
+            last_move = arena['turnNo']
         start_time = time.time()
         arena_log.info(arena)
         mem.update_from_arena(arena)
@@ -173,6 +176,12 @@ def start():
         print('Запрос логов занял:', d_time, 'секунд.')
         
         st_time = time.time()
+        if arena['turnNo'] - last_move >= 50:
+            strategia_sobir.ACID_PENALTY = 10 ** 8
+        else:
+            strategia_sobir.ACID_PENALTY = -100
+        if (arena['turnNo'] - last_move >= 55):
+            last_move = arena['turnNo']
         moves = move_handler.do_moves(arena, logs, mem)
         en_time = time.time()
         d_time = en_time - st_time
