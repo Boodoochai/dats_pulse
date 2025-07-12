@@ -13,48 +13,94 @@ FOOD_BONUS = 2.0  # Бонус за еду
 BASE_PENALTY = -2.0  # Штраф за нахождение на своей базе (неинтересно)
 FRONTIER_BONUS = 3.0  # Бонус за "фронтирные" клетки (граница известного)
 VISION_BONUS = 1.5  # Бонус за клетки с хорошим обзором
-DISTANCE_WEIGHT = 0.3  # Коэффициент влияния расстояния на выбор цели
 
-def kryt(mem, x, y) -> float:
+DISTANCE_WEIGHT = 0.3  # Коэффициент влияния расстояния на выбор цели
+MAX_FOOD_CAPACITY = 10  # Максимальная вместимость муравья
+HOME_BONUS = 100.0      # Бонус за клетку улья
+FOOD_BONUS = 10.0       # Базовый бонус за еду
+SAME_FOOD_BONUS = 15.0  # Бонус за еду того же типа
+PREFERRED_FOOD_BONUS = 5.0  # Бонус за предпочитаемые типы еды
+PATH_TO_HOME_BONUS = 20.0   # Бонус за приближение к улью
+ENEMY_OCCUPIED_PENALTY = -50.0  # Штраф за врага в клетке
+NEAR_ENEMY_PENALTY = -20.0     # Штраф за врага рядом
+FRIEND_OCCUPIED_PENALTY = -10.0  # Штраф за своего муравья в клетке
+
+# Предпочитаемые типы еды (можно настроить)
+PREFERRED_FOOD_TYPES = [1, 2]  # Пример: ягоды и грибы
+
+def kryt_sobir(mem, ant, x, y) -> float:
     """
-    Оценивает стратегическую важность клетки для разведки:
-    - Исследование неизвестных территорий
-    - Расширение границ известного
+    Оценивает стратегическую важность клетки для собирателя (Worker)
+    в зависимости от его текущего состояния (наличие еды, тип еды, заполненность)
     """
     score = 0.0
+    cell_pos = (x, y)
 
-    # 1. Бонус за исследование неизведанных территорий
-    last_seen = mem.last_seen.get((x, y))
-    if last_seen is None:
-        # Никогда не видели эту клетку - максимальный приоритет
-        score += EXPLORATION_BONUS
-    else:
-        # Чем дольше не видели клетку, тем выше приоритет
-        unseen_time = mem.current_turn - last_seen
-        score += min(EXPLORATION_BONUS, unseen_time * 0.2)
+    # 1. Получаем информацию о состоянии муравья
+    has_food = ant.get('food', {}).get('amount', 0) > 0
+    food_type = ant.get('food', {}).get('type', None)
+    is_full = ant.get('food', {}).get('amount', 0) >= MAX_FOOD_CAPACITY
 
-    # 2. Штраф за неизведанные соседние клетки
-    neighbors = mem.get_neighbors(x, y)
-    unseen_neighbors = sum(1 for n in neighbors if n not in mem.last_seen)
-    score += unseen_neighbors * UNSEEN_PENALTY
+    # 2. Если муравей полностью загружен едой
+    if is_full:
+        # Максимальный приоритет - клетки своего улья
+        if cell_pos in mem.home:
+            score += HOME_BONUS
 
-    # 3. Бонус за "фронтирные" клетки (граница между известным и неизвестным)
-    if any(n in mem.last_seen for n in neighbors):
-        score += FRONTIER_BONUS
+        # Бонус за кратчайший путь к улью
+        if mem.home:
+            closest_home = min(mem.home, key=lambda h: distance(cell_pos, h))
+            dist = distance(cell_pos, closest_home)
+            score += PATH_TO_HOME_BONUS / (dist + 1)
 
-    # 4. Бонус за хороший обзор
-    tile_type = mem.get_tile_type(x, y)
-    if tile_type == 5:  # Камни
-        score += VISION_BONUS
+    # 3. Если у муравья нет еды
+    elif not has_food:
+        # Максимальный приоритет - клетки с едой
+        if cell_pos in mem.food:
+            food_amount = mem.food[cell_pos]['amount']
+            food_type = mem.food[cell_pos]['type']
 
-    # 5. Штраф за занятость клетки
-    if ((x, y) in mem.enemies):
+            # Бонус пропорционален количеству еды
+            score += FOOD_BONUS * food_amount
+
+            # Дополнительный бонус за "свои" типы еды
+            if food_type in PREFERRED_FOOD_TYPES:
+                score += PREFERRED_FOOD_BONUS * food_amount
+
+    # 4. Если у муравья есть еда, но он не полон
+    elif has_food and not is_full:
+        # Приоритет только клеткам с едой того же типа
+        if cell_pos in mem.food and mem.food[cell_pos]['type'] == food_type:
+            food_amount = mem.food[cell_pos]['amount']
+            score += SAME_FOOD_BONUS * food_amount
+
+    # 5. Штрафы за опасности
+    # Штраф за врагов в клетке
+    if cell_pos in mem.enemies:
         score += ENEMY_OCCUPIED_PENALTY
-    if (x, y) in mem.ants and mem.ants[(x, y)]['type'] == 0:
+
+    # Штраф за врагов поблизости
+    for dx, dy in [(0, 1), (1, 0), (0, -1), (-1, 0), (1, 1), (-1, -1)]:
+        neighbor = (x + dx, y + dy)
+        if neighbor in mem.enemies:
+            score += NEAR_ENEMY_PENALTY
+
+    # Штраф за своих муравьев в клетке (чтобы не толпиться)
+    if cell_pos in mem.ants and mem.ants[cell_pos]['id'] != ant['id']:
         score += FRIEND_OCCUPIED_PENALTY
 
-    return score
+    # 6. Бонус за путь к цели
+    if mem.home:
+        closest_home = min(mem.home, key=lambda h: distance(cell_pos, h))
+        dist_to_home = distance(cell_pos, closest_home)
+        score += PATH_TO_HOME_BONUS / (dist_to_home + 1)
 
+    return score
+# Вспомогательная функция для расстояния
+def distance(pos1, pos2):
+    q1, r1 = pos1
+    q2, r2 = pos2
+    return max(abs(q1 - q2), abs(r1 - r2), abs(-q1 - r1 + q2 + r2))
 
 def priyat(mem, x, y) -> float:
     """
@@ -155,7 +201,7 @@ def find_target(mem, unit_id, kryt_func, priyat_func):
         p = priyat_func(mem, pos[0], pos[1])
 
         # Комбинированная оценка с учетом расстояния
-        score = (k + p) - DISTANCE_WEIGHT * normalized_dist
+        score = (k + p * 0.3) - DISTANCE_WEIGHT * normalized_dist
 
         # Обновляем лучшую цель
         if score > best_score:
