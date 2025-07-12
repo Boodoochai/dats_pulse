@@ -43,9 +43,9 @@ def kryt_sobir(mem, ant, x, y) -> float:
 
     if cell_pos in mem.home:
         if is_full:
-            return 100
+            return 10000
         else:
-            return -100
+            return -10000
 
     # 2. Если муравей полностью загружен едой
     if is_full:
@@ -122,11 +122,11 @@ def priyat(mem, ant, x, y) -> float:
     has_food = ant.get('food', {}).get('amount', 0) > 0
     is_full = ant.get('food', {}).get('amount', 0) >= MAX_FOOD_CAPACITY
 
-    if pos in mem.home:
+    if cell_pos in mem.home:
         if is_full:
-            return 100
+            return 10000
         else:
-            return -100
+            return -10000
     # Получаем состояние муравья (только для собирателей)
     is_worker = ant_type == 0
 
