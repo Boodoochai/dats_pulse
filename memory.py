@@ -53,6 +53,7 @@ class Memory:
             if tile['type'] == 4:  # Кислота
                 self.acid_zones.add(pos)
 
+        self.food.clear()
         # Обновляем информацию о еде
         for food in arena.get("food", []):
             pos = (food['q'], food['r'])
@@ -62,6 +63,7 @@ class Memory:
             }
             self.last_seen[pos] = self.current_turn
 
+        self.enemies.clear()
         # Обновляем информацию о врагах
         self.enemies.clear()
         for enemy in arena.get("enemies", []):
@@ -73,6 +75,7 @@ class Memory:
             if enemy.get('type') == 0:  # Рабочие
                 self.enemy_bases.add(pos)
 
+        self.home.clear()
         # Обновляем домашние позиции
         self.home_positions = set()
         for home in arena.get("home", []):
