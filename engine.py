@@ -10,6 +10,8 @@ import strategia_sobir
 
 API_KEY = "7cb1df6c-f361-4c57-b833-bf2e96d95268"
 
+pereriv_time = 5
+
 reg_log = logging.getLogger('reg_loger')
 arena_log = logging.getLogger('arena_loger')
 log_log = logging.getLogger('log_loger')
@@ -31,9 +33,9 @@ class AntProtocolClient:
         if resp.status_code != 200:
             print("Ошибка при регистрации")
             print(resp.content)
-            exit(1)
+            # exit(1)
 
-        resp.raise_for_status()
+        # resp.raise_for_status()
         return resp.json()
 
     def get_arena(self):
@@ -44,9 +46,9 @@ class AntProtocolClient:
         if resp.status_code != 200:
             print("Ошибка при запросе арены")
             print(resp.content)
-            exit(1)
+            # exit(1)
 
-        resp.raise_for_status()
+        # resp.raise_for_status()
         return resp.json()
 
     def get_logs(self):
@@ -57,9 +59,9 @@ class AntProtocolClient:
         if resp.status_code != 200:
             print("Ошибка при запросе логов")
             print(resp.content)
-            exit(1)
+            # exit(1)
 
-        resp.raise_for_status()
+        # resp.raise_for_status()
         return resp.json()
 
     def send_moves(self, moves: list):
@@ -82,9 +84,10 @@ class AntProtocolClient:
         if resp.status_code != 200:
             print("Ошибка при отпраке ходов")
             print(resp.content)
-            exit(1)
+            return None
+            # exit(1)
 
-        resp.raise_for_status()
+        # resp.raise_for_status()
         return resp.json()
 
 
@@ -122,7 +125,7 @@ def setup_logers(round_name: str):
 
 
 def start():
-    client = AntProtocolClient(API_KEY, production=False)
+    client = AntProtocolClient(API_KEY, production=True)
     print('=' * 40)
     print("Регистрация...")
     reg_info = client.register()
@@ -141,12 +144,18 @@ def start():
     d_time = en_time - st_time
     if d_time < reg_info['lobbyEndsIn']:
         print('игра начнётся через:', reg_info['lobbyEndsIn'] - d_time, 'секунд.')
-        time.sleep(reg_info['lobbyEndsIn'] - d_time + 0.01)
+        while (reg_info['lobbyEndsIn'] - d_time > 1):
+            time.sleep(1)
+            en_time = time.time()
+            d_time = en_time - st_time
+        else:
+            time.sleep(reg_info['lobbyEndsIn'] - d_time)
     else:
         print('Игра началась', -reg_info['lobbyEndsIn'], 'секунд назад')
 
     mem = memory.Memory()
     last_move = -1
+    cur_score = -1
     while True:
         print('-' * 40)
         print("Получение арены...")
@@ -181,18 +190,31 @@ def start():
         else:
             strategia_sobir.ACID_PENALTY = -100
         if (arena['turnNo'] - last_move >= 55):
+            mem = memory.Memory()
             last_move = arena['turnNo']
         moves = move_handler.do_moves(arena, logs, mem)
         en_time = time.time()
         d_time = en_time - st_time
         print('Обработка ходов заняла:', d_time, 'секунд.')
-
+        
         moves_log.info(moves)
 
         print()
         print("Отправка ходов...")
         st_time = time.time()
         response = client.send_moves(moves)
+        if (response is None):
+            st_time == time.time()
+            en_time = time.time()
+            d_time = en_time - st_time
+
+            while (pereriv_time - d_time > 1):
+                time.sleep(1)
+                en_time = time.time()
+                d_time = en_time - st_time
+            else:
+                time.sleep(pereriv_time - d_time + 0.1)
+                return
         # print(json.dumps(response, indent=2, ensure_ascii=False))
         en_time = time.time()
         d_time = en_time - st_time
@@ -218,9 +240,9 @@ def start():
             print('До следующего хода жду', arena['nextTurnIn'] - round_duration + 0.01, 'секунд.')
             time.sleep(arena['nextTurnIn'] - round_duration + 0.01)
 
-
 def main():
-    start()
+    while True:
+        start()
 
 
 # Пример использования:
