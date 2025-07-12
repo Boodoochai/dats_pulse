@@ -226,6 +226,12 @@ def do_moves(arena, logs, mem):
         api_path = [{"q": q, "r": r} for q, r in path]
 
         # Формируем команду перемещения
+        if ant['type'] == 0:
+            api_path = api_path[:5]
+        if ant['type'] == 1:
+            api_path = api_path[:4]
+        if ant['type'] == 2:
+            api_path = api_path[:7]
         moves.append({
             "ant": unit_id,
             "path": api_path

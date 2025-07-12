@@ -38,7 +38,7 @@ class Memory:
         """Обновляет память на основе текущего состояния арены"""
         self.current_turn = arena.get("turnNo", 0)
         for i in arena["home"]:
-            self.home.add((i['p'], i['q']))
+            self.home.add((i['q'], i['r']))
 
         # Обновляем информацию о клетках
         for tile in arena.get("map", []):

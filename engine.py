@@ -149,12 +149,16 @@ def start():
     while True:
         print('-' * 40)
         print("Получение арены...")
+        st_time = time.time()
         arena = client.get_arena()
         # print(json.dumps(arena, indent=2, ensure_ascii=False))
         print('Номер текущего раунда:', arena['turnNo'])
         start_time = time.time()
         arena_log.info(arena)
         mem.update_from_arena(arena)
+        en_time = time.time()
+        d_time = en_time - st_time
+        print('Обработка арены заняла:', d_time, 'секунд.')
 
         print()
 
@@ -168,7 +172,11 @@ def start():
         d_time = en_time - st_time
         print('Запрос логов занял:', d_time, 'секунд.')
         
+        st_time = time.time()
         moves = move_handler.do_moves(arena, logs, mem)
+        en_time = time.time()
+        d_time = en_time - st_time
+        print('Обработка ходов заняла:', d_time, 'секунд.')
 
         moves_log.info(moves)
 
@@ -177,9 +185,12 @@ def start():
         response = client.send_moves(moves)
         # print(json.dumps(response, indent=2, ensure_ascii=False))
 
-
+        st_time = time.time()
         save_game_state.save_game_state(arena, cur_round[15:])
         # save_game_state.save_game_state(arena, cur_round[17:])
+        en_time = time.time()
+        d_time = en_time - st_time
+        print('Сохранение карты заняло:', d_time, 'секунд.')
 
         print()
         end_time = time.time()
