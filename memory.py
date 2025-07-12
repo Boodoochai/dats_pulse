@@ -53,6 +53,11 @@ class Memory:
             if tile['type'] == 4:  # Кислота
                 self.acid_zones.add(pos)
 
+        # cur_used = set()
+        #
+        # for i in arena["ants"]:
+        #     cur_used.add((i['p'], i['r']))
+
         self.food.clear()
         # Обновляем информацию о еде
         for food in arena.get("food", []):
