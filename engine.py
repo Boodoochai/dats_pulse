@@ -7,6 +7,8 @@ import save_game_state
 import time
 import memory
 import strategia_sobir
+import strategia_razved
+import strategia_voin
 
 API_KEY = "7cb1df6c-f361-4c57-b833-bf2e96d95268"
 
@@ -152,12 +154,13 @@ def start():
     d_time = en_time - st_time
     if d_time < reg_info['lobbyEndsIn']:
         print('игра начнётся через:', reg_info['lobbyEndsIn'] - d_time, 'секунд.')
-        while (reg_info['lobbyEndsIn'] + 1 - d_time > 1):
+        while (reg_info['lobbyEndsIn'] + 3 - d_time > 1):
             time.sleep(1)
             en_time = time.time()
             d_time = en_time - st_time
         else:
-            time.sleep(reg_info['lobbyEndsIn'] + 1 - d_time)
+            if (reg_info['lobbyEndsIn'] + 3 - d_time > 0):
+                time.sleep(reg_info['lobbyEndsIn'] + 3 - d_time)
     else:
         print('Игра началась', -reg_info['lobbyEndsIn'], 'секунд назад')
 
@@ -217,13 +220,18 @@ def start():
         print('Запрос логов занял:', d_time, 'секунд.')
         
         st_time = time.time()
+        
         if arena['turnNo'] - last_move >= 50:
             strategia_sobir.ACID_PENALTY = 10 ** 8
+            strategia_voin.ACID_PENALTY = 10 ** 8
+            strategia_razved.ACID_PENALTY = 10 ** 8
         else:
             strategia_sobir.ACID_PENALTY = -100
+            strategia_voin.ACID_PENALTY = -100
+            strategia_razved.ACID_PENALTY = -100
         if (arena['turnNo'] - last_move >= 55):
-            
             last_move = arena['turnNo']
+        
         moves = move_handler.do_moves(arena, logs, mem)
         en_time = time.time()
         d_time = en_time - st_time

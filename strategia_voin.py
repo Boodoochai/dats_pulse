@@ -2,14 +2,15 @@
 import math
 from collections import deque
 
-FRIEND_OCCUPIED_PENALTY = -100.0 # Штраф за то, что клетка уже занята другом того же типа
+# Штраф за то, что клетка уже занята другом того же типа
+FRIEND_OCCUPIED_PENALTY = -100.0
 ENEMY_OCCUPIED_PENALTY = -100.0  # Штраф за то, что клетка уже занята врагом
 EXPLORATION_BONUS = 5.0  # Бонус за исследование новых территорий
 UNSEEN_PENALTY = -3.0  # Штраф за неизведанные клетки рядом
-ACID_PENALTY = -70.0  # Штраф за кислоту
+ACID_PENALTY = -100.0  # Штраф за кислоту
 DIRT_PENALTY = -1.0  # Штраф за грязь (высокая стоимость ОП)
 ENEMY_BASE_PENALTY = -3.0  # Штраф за приближение к вражеской базе
-FOOD_BONUS = 170.0  # Бонус за еду
+FOOD_BONUS = 270.0  # Бонус за еду
 BASE_PENALTY = -2.0  # Штраф за нахождение на своей базе (неинтересно)
 FRONTIER_BONUS = 3.0  # Бонус за "фронтирные" клетки (граница известного)
 VISION_BONUS = 1.5  # Бонус за клетки с хорошим обзором
@@ -18,8 +19,8 @@ DISTANCE_WEIGHT = 0.3  # Коэффициент влияния расстоян�
 MAX_FOOD_CAPACITY = 2  # Максимальная вместимость муравья
 HOME_BONUS = 50.0      # Бонус за клетку улья
 # FOOD_BONUS = 10.0       # Базовый бонус за еду
-SAME_FOOD_BONUS = 215.0  # Бонус за еду того же типа
-PREFERRED_FOOD_BONUS = 215.0  # Бонус за предпочитаемые типы еды
+SAME_FOOD_BONUS = 315.0  # Бонус за еду того же типа
+PREFERRED_FOOD_BONUS = 315.0  # Бонус за предпочитаемые типы еды
 PATH_TO_HOME_BONUS = 20.0   # Бонус за приближение к улью
 # ENEMY_OCCUPIED_PENALTY = -50.0  # Штраф за врага в клетке
 NEAR_ENEMY_PENALTY = -20.0     # Штраф за врага рядом
@@ -29,7 +30,7 @@ ENTRANCE_CORRIDOR_PENALTY = -15.0  # Уменьшенный штраф
 EXIT_CORRIDOR_PENALTY = -12.0      # Уменьшенный штраф
 ENTRANCE_FULL_BONUS = 25.0         # Увеличенный бонус
 EXIT_EMPTY_BONUS = 20.0            # Новый бонус для пустых муравьев
-CORRIDOR_OCCUPANCY_PENALTY = -50.0 # Штраф за занятость клетки в коридоре
+CORRIDOR_OCCUPANCY_PENALTY = -50.0  # Штраф за занятость клетки в коридоре
 
 # Предпочитаемые типы еды (можно настроить)
 PREFERRED_FOOD_TYPES = [1, 2]  # Пример: ягоды и грибы
@@ -98,7 +99,7 @@ def priyat(mem, ant, x, y) -> float:
         score += ENEMY_BASE_PENALTY
 
     # 3. Ресурсы
-    if mem.get_food_info(x, y) is not None:
+    if not has_food and mem.get_food_info(x, y) is not None:
         score += FOOD_BONUS
 
     # 4. Своя база
@@ -144,6 +145,7 @@ def priyat(mem, ant, x, y) -> float:
 
     return score
 
+
 def kryt(mem, ant, x, y) -> float:
     """
     Оценивает стратегическую важность клетки для собирателя (Worker)
@@ -164,7 +166,7 @@ def kryt(mem, ant, x, y) -> float:
 
         if is_full:
             # Бонус за движение к улью
-            score += PATH_TO_HOME_BONUS / (dist + 1) * 10
+            score += PATH_TO_HOME_BONUS / (dist + 1) * 100
 
             # Штраф за нахождение в выходном коридоре
             if cell_pos in get_exit_corridor(main_home):
@@ -231,12 +233,15 @@ def kryt(mem, ant, x, y) -> float:
 
     return score
 # Вспомогательная функция для расстояния
+
+
 def distance(pos1, pos2):
     q1, r1 = pos1
     q2, r2 = pos2
     return max(abs(q1 - q2), abs(r1 - r2), abs(-q1 - r1 + q2 + r2))
 
 # Новые константы для коридоров
+
 
 CORRIDOR_LENGTH = 5
 
@@ -249,6 +254,7 @@ def get_entrance_corridor(home_pos):
         corridor.append((q, r - i))  # Движение вверх
     return corridor
 
+
 def get_exit_corridor(home_pos):
     """Возвращает клетки выходного коридора (вертикаль вниз)"""
     q, r = home_pos
@@ -256,6 +262,7 @@ def get_exit_corridor(home_pos):
     for i in range(1, CORRIDOR_LENGTH + 1):
         corridor.append((q, r + i))  # Движение вниз
     return corridor
+
 
 def find_target(mem, ant, unit_id, kryt_func, priyat_func):
     """
@@ -320,7 +327,7 @@ def find_target(mem, ant, unit_id, kryt_func, priyat_func):
         p = priyat_func(mem, ant, pos[0], pos[1])
 
         # Комбинированная оценка с учетом расстояния
-        score = (k + p *0.7) - DISTANCE_WEIGHT * normalized_dist
+        score = (k + p * 0.7) - DISTANCE_WEIGHT * normalized_dist
 
         # Обновляем лучшую цель
         if score > best_score:
