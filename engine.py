@@ -33,6 +33,7 @@ class AntProtocolClient:
         if resp.status_code != 200:
             print("Ошибка при регистрации")
             print(resp.content)
+            return None
             # exit(1)
 
         # resp.raise_for_status()
@@ -46,6 +47,7 @@ class AntProtocolClient:
         if resp.status_code != 200:
             print("Ошибка при запросе арены")
             print(resp.content)
+            return None
             # exit(1)
 
         # resp.raise_for_status()
@@ -129,9 +131,15 @@ def start():
     print('=' * 40)
     print("Регистрация...")
     reg_info = client.register()
+    while (reg_info is None):
+        time.sleep(1)
+        reg_info = client.register()
+        
+        
     # print(json.dumps(reg_info, indent=2, ensure_ascii=False))
     st_time = time.time()
     cur_round = reg_info['realm']
+    
 
     setup_logers(cur_round)
 
@@ -161,6 +169,18 @@ def start():
         print("Получение арены...")
         st_time = time.time()
         arena = client.get_arena()
+        if (arena is None):
+            st_time = time.time()
+            en_time = time.time()
+            d_time = en_time - st_time
+
+            while (pereriv_time + 10 - d_time > 1):
+                time.sleep(1)
+                en_time = time.time()
+                d_time = en_time - st_time
+            else:
+                time.sleep(pereriv_time + 10 - d_time + 0.1)
+                return
         # print(json.dumps(arena, indent=2, ensure_ascii=False))
         print('Номер текущего раунда:', arena['turnNo'])
         if (last_move == -1):
@@ -178,6 +198,18 @@ def start():
         print("Получение логов...")
         st_time = time.time()
         logs = client.get_logs()
+        if (logs is None):
+            st_time = time.time()
+            en_time = time.time()
+            d_time = en_time - st_time
+
+            while (pereriv_time + 10 - d_time > 1):
+                time.sleep(1)
+                en_time = time.time()
+                d_time = en_time - st_time
+            else:
+                time.sleep(pereriv_time + 10 - d_time + 0.1)
+                return
         log_log.info(logs)
         # print(json.dumps(logs, indent=2, ensure_ascii=False))
         en_time = time.time()
