@@ -173,7 +173,7 @@ def start():
         response = client.send_moves(moves)
         # print(json.dumps(response, indent=2, ensure_ascii=False))
 
-        arena['state']['moves'] = moves
+        arena['moves'] = moves
         save_game_state.save_game_state(arena, cur_round[15:])
         # save_game_state.save_game_state(arena, cur_round[17:])
 

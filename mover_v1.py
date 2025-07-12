@@ -3,6 +3,8 @@ from collections import defaultdict
 import heapq
 
 import strategia_razved
+import strategia_voin
+import strategia_sobir
 
 
 def move_unit(arena, mem, unit_id, kryt, priyat, target) -> list:
@@ -164,14 +166,25 @@ def do_moves(arena, logs, mem):
         current_pos = (ant["q"], ant["r"])
         mem.update_unit_position(unit_id, current_pos)
 
+
+        if ant_type == 0:
+            f_kryt = strategia_sobir.kryt
+            f_priyat = strategia_sobir.priyat
+        if ant_type == 1:
+            f_kryt = strategia_voin.kryt
+            f_priyat = strategia_voin.priyat
+        if ant_type == 2:
+            f_kryt = strategia_razved.kryt
+            f_priyat = strategia_razved.priyat
         # Находим цель для этого муравья
-        target = strategia_razved.find_target(mem, unit_id, strategia_razved.kryt, strategia_razved.priyat)
+        target = strategia_razved.find_target(
+            mem, unit_id, f_kryt, f_priyat)
 
         # Вычисляем путь
         path = move_unit(arena, mem, unit_id,
-                         lambda x, y: strategia_razved.kryt(mem, x, y),
-                         lambda x, y: strategia_razved.priyat(mem, x, y),
-                         target)
+                         lambda x, y: f_kryt(mem, x, y),
+                         lambda x, y: f_priyat(mem, x, y),
+                        target)
 
         # Преобразуем путь в формат API
         api_path = [{"q": q, "r": r} for q, r in path]
