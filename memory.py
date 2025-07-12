@@ -29,6 +29,9 @@ class Memory:
 
         # Текущий ход (обновляется при каждом обновлении)
         self.current_turn = 0
+        
+        # Муравьи по координатам
+        self.ants = {}
 
     def update_from_arena(self, arena):
         """Обновляет память на основе текущего состояния арены"""
@@ -78,6 +81,11 @@ class Memory:
             # Предполагаем вражеские базы по скоплению рабочих
             if enemy.get('type') == 0:  # Рабочие
                 self.enemy_bases.add((enemy['q'], enemy['r']))
+                
+        # записываем по координатам информацию о муравьях
+        self.ants.clear()
+        for ant in arena['ants']:
+            self.ants[(ant['q'], ant['r'])] = ant
 
     def update_unit_position(self, unit_id, position):
         """Обновляет позицию юнита и его историю перемещений"""
