@@ -5,7 +5,7 @@ class Memory:
 
         # Информация о клетках: {(q, r): {'type': tile_type, 'cost': cost}}
         self.tiles = {}
-        self.home = {}
+        self.home = set()
 
         # Ресурсы на клетках: {(q, r): {'type': food_type, 'amount': amount}}
         self.food = {}
@@ -37,7 +37,8 @@ class Memory:
     def update_from_arena(self, arena):
         """Обновляет память на основе текущего состояния арены"""
         self.current_turn = arena.get("turnNo", 0)
-        self.home = arena["home"]
+        for i in arena["home"]:
+            self.home.add((i['p'], i['q']))
 
         # Обновляем информацию о клетках
         for tile in arena.get("map", []):
