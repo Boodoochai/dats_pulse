@@ -6,10 +6,10 @@ FRIEND_OCCUPIED_PENALTY = -100.0 # Штраф за то, что клетка у�
 ENEMY_OCCUPIED_PENALTY = -100.0  # Штраф за то, что клетка уже занята врагом
 EXPLORATION_BONUS = 5.0  # Бонус за исследование новых территорий
 UNSEEN_PENALTY = -3.0  # Штраф за неизведанные клетки рядом
-ACID_PENALTY = -70.0  # Штраф за кислоту
+ACID_PENALTY = -100.0  # Штраф за кислоту
 DIRT_PENALTY = -1.0  # Штраф за грязь (высокая стоимость ОП)
 ENEMY_BASE_PENALTY = -3.0  # Штраф за приближение к вражеской базе
-FOOD_BONUS = 170.0  # Бонус за еду
+FOOD_BONUS = 270.0  # Бонус за еду
 BASE_PENALTY = -2.0  # Штраф за нахождение на своей базе (неинтересно)
 FRONTIER_BONUS = 3.0  # Бонус за "фронтирные" клетки (граница известного)
 VISION_BONUS = 1.5  # Бонус за клетки с хорошим обзором
@@ -18,8 +18,8 @@ DISTANCE_WEIGHT = 0.3  # Коэффициент влияния расстоян�
 MAX_FOOD_CAPACITY = 5  # Максимальная вместимость муравья
 HOME_BONUS = 50.0      # Бонус за клетку улья
 # FOOD_BONUS = 10.0       # Базовый бонус за еду
-SAME_FOOD_BONUS = 215.0  # Бонус за еду того же типа
-PREFERRED_FOOD_BONUS = 215.0  # Бонус за предпочитаемые типы еды
+SAME_FOOD_BONUS = 315.0  # Бонус за еду того же типа
+PREFERRED_FOOD_BONUS = 315.0  # Бонус за предпочитаемые типы еды
 PATH_TO_HOME_BONUS = 20.0   # Бонус за приближение к улью
 # ENEMY_OCCUPIED_PENALTY = -50.0  # Штраф за врага в клетке
 NEAR_ENEMY_PENALTY = -20.0     # Штраф за врага рядом
@@ -98,7 +98,7 @@ def priyat(mem, ant, x, y) -> float:
         score += ENEMY_BASE_PENALTY
 
     # 3. Ресурсы
-    if mem.get_food_info(x, y) is not None:
+    if not has_food and mem.get_food_info(x, y) is not None:
         score += FOOD_BONUS
 
     # 4. Своя база
@@ -164,7 +164,7 @@ def kryt_sobir(mem, ant, x, y) -> float:
 
         if is_full:
             # Бонус за движение к улью
-            score += PATH_TO_HOME_BONUS / (dist + 1) * 10
+            score += PATH_TO_HOME_BONUS / (dist + 1) * 100
 
             # Штраф за нахождение в выходном коридоре
             if cell_pos in get_exit_corridor(main_home):
