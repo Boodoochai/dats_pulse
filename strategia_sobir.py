@@ -112,6 +112,12 @@ def priyat(mem, ant, x, y) -> float:
     """
     score = 0.0
     pos = (x, y)
+    ant_type = ant.get('type', 0)
+    has_food = ant.get('food', {}).get('amount', 0) > 0
+    is_full = ant.get('food', {}).get('amount', 0) >= MAX_FOOD_CAPACITY
+
+    # Получаем состояние муравья (только для собирателей)
+    is_worker = ant_type == 0
 
     # 1. Опасные территории
     tile_type = mem.get_tile_type(x, y)
@@ -135,9 +141,62 @@ def priyat(mem, ant, x, y) -> float:
     # 5. Избегаем врагов
     if any(mem.hex_distance(x, y, enemy[0], enemy[1]) <= 2 for enemy in mem.enemies):
         score += -2.0
+        # 6. Виртуальные коридоры улья (только для собирателей)
+        if is_worker:
+            # Для каждого улья проверяем коридоры
+            for home in mem.home_positions:
+                # Входной коридор (для муравьев БЕЗ еды)
+                entrance_corridor = get_entrance_corridor(home)
+                # Выходной коридор (для муравьев С едой)
+                exit_corridor = get_exit_corridor(home)
 
-    return score
+                # Проверка принадлежности к коридорам
+                in_entrance = pos in entrance_corridor
+                in_exit = pos in exit_corridor
 
+                # Жесткие правила для коридоров:
+                if in_entrance and has_food and not is_full:
+                    # Входной коридор: нельзя с едой (кроме полной)
+                    score += ENTRANCE_CORRIDOR_PENALTY
+
+                if in_exit and not has_food:
+                    # Выходной коридор: нельзя без еды
+                    score += EXIT_CORRIDOR_PENALTY
+
+                if in_entrance and is_full:
+                    # Полным муравьям в входном коридоре - бонус (они идут в улей)
+                    score += ENTRANCE_FULL_BONUS
+
+                if in_exit and is_full:
+                    # Полным муравьям в выходном коридоре - штраф (они должны уходить)
+                    score += EXIT_CORRIDOR_PENALTY
+
+        return score
+
+# Новые константы для коридоров
+MAX_FOOD_CAPACITY = 10
+CORRIDOR_LENGTH = 5
+ENTRANCE_CORRIDOR_PENALTY = -50.0
+EXIT_CORRIDOR_PENALTY = -40.0
+ENTRANCE_FULL_BONUS = 20.0
+EXIT_EMPTY_BONUS = 15.0
+
+
+def get_entrance_corridor(home_pos):
+    """Возвращает клетки входного коридора (вертикаль вверх)"""
+    q, r = home_pos
+    corridor = []
+    for i in range(1, CORRIDOR_LENGTH + 1):
+        corridor.append((q, r - i))  # Движение вверх
+    return corridor
+
+def get_exit_corridor(home_pos):
+    """Возвращает клетки выходного коридора (вертикаль вниз)"""
+    q, r = home_pos
+    corridor = []
+    for i in range(1, CORRIDOR_LENGTH + 1):
+        corridor.append((q, r + i))  # Движение вниз
+    return corridor
 
 def find_target(mem, ant, unit_id, kryt_func, priyat_func):
     """
