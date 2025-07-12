@@ -273,6 +273,16 @@ class HexMap:
             self.load_from_json(json_data)
             self.update_visibility()
 
+        self.moves = {}  # Словарь перемещений: {ant_id: [(q1, r1), (q2, r2), ...]}
+        self.current_paths = {}  # Текущие пути для анимации
+        self.animation_progress = 0  # Прогресс анимации (0-1)
+
+    def hex_to_pixel(self, q, r):
+        """Преобразование гексагональных координат (q, r) в пиксельные координаты"""
+        x = HEX_SIZE * math.sqrt(3) * (q + 0.5 * (r & 1))
+        y = HEX_SIZE * 3 / 2 * r
+        return WIDTH // 2 + x, HEIGHT // 2 + y
+
     def load_from_json(self, json_data):
         """Загрузка данных из JSON в формате AntProtocol"""
         # Если данные имеют временную метку (из лога)
@@ -321,6 +331,18 @@ class HexMap:
 
         # Обновляем видимость
         self.update_visibility()
+        self.moves = {}
+        if "moves" in json_data:
+            for move in json_data["moves"]:
+                ant_id = move["ant"]
+                path = []
+                for pos in move["path"]:
+                    path.append((pos["q"], pos["r"]))
+                self.moves[ant_id] = path
+
+        # Инициализация анимации
+        self.current_paths = self.moves.copy()
+        self.animation_progress = 0
 
     def update_visibility(self):
         """Обновление видимости гексов на основе позиции юнитов и пятна"""
@@ -353,6 +375,14 @@ class HexMap:
             if distance <= spot_view_radius:
                 hexagon.visible = True
                 hexagon.explored = True
+
+    def update_animation(self, delta):
+        """Обновляет прогресс анимации"""
+        self.animation_progress = min(1.0, self.animation_progress + delta * 2)
+
+        # Если анимация завершена, сбрасываем прогресс
+        if self.animation_progress >= 1.0:
+            self.animation_progress = 0
 
     def draw(self, surface, font):
         """Отрисовка всей карты"""
@@ -411,6 +441,58 @@ class HexMap:
         for i, text in enumerate(info_text):
             text_surface = font.render(text, True, TEXT_COLOR)
             surface.blit(text_surface, (WIDTH - 310, HEIGHT - info_height + 10 + i * 25 - 100))
+
+        # Отрисовка путей перемещения
+        for ant_id, path in self.current_paths.items():
+            if len(path) < 2:
+                continue
+
+            # Находим муравья
+            ant = next((a for a in self.ants if a.id == ant_id), None)
+            if not ant:
+                continue
+
+            # Рассчитываем текущую позицию в анимации
+            total_segments = len(path) - 1
+            progress = self.animation_progress * total_segments
+            current_segment = min(total_segments - 1, int(progress))
+            segment_progress = progress - current_segment
+
+            # Получаем точки для текущего сегмента
+            start_pos = self.hex_to_pixel(path[current_segment][0], path[current_segment][1])
+            end_pos = self.hex_to_pixel(path[current_segment + 1][0], path[current_segment + 1][1])
+
+            # Интерполируем позицию
+            x = start_pos[0] + (end_pos[0] - start_pos[0]) * segment_progress
+            y = start_pos[1] + (end_pos[1] - start_pos[1]) * segment_progress
+
+            # Рисуем весь путь (бледным цветом)
+            for i in range(len(path) - 1):
+                start = self.hex_to_pixel(path[i][0], path[i][1])
+                end = self.hex_to_pixel(path[i + 1][0], path[i + 1][1])
+                pygame.draw.line(surface, (100, 100, 200, 100), start, end, 2)
+
+            # Рисуем текущий сегмент (ярким цветом)
+            if current_segment < len(path) - 1:
+                segment_start = self.hex_to_pixel(path[current_segment][0], path[current_segment][1])
+                segment_end = self.hex_to_pixel(path[current_segment + 1][0], path[current_segment + 1][1])
+                pygame.draw.line(surface, (255, 255, 100), segment_start, segment_end, 3)
+
+            # Рисуем маркер на текущей позиции
+            pygame.draw.circle(surface, (255, 215, 0), (int(x), int(y)), 8)
+
+            # Рисуем стрелку направления
+            if segment_progress > 0.1:
+                angle = math.atan2(end_pos[1] - start_pos[1], end_pos[0] - start_pos[0])
+                arrow_x = x + math.cos(angle) * 15
+                arrow_y = y + math.sin(angle) * 15
+
+                # Рисуем стрелку
+                pygame.draw.polygon(surface, (255, 100, 100), [
+                    (arrow_x, arrow_y),
+                    (arrow_x + math.cos(angle + 2.5) * 10, arrow_y + math.sin(angle + 2.5) * 10),
+                    (arrow_x + math.cos(angle - 2.5) * 10, arrow_y + math.sin(angle - 2.5) * 10)
+                ])
 
 
 def generate_test_json(round_id = None):
@@ -472,6 +554,33 @@ def generate_test_json(round_id = None):
     }
     if round_id:
         test_data['round_info'] = f"Тестовые данные для раунда: {round_id}"
+
+    test_data["moves"] = [
+        {
+            "ant": "ant1",
+            "path": [
+                {"q": 0, "r": 0},
+                {"q": 1, "r": 0},
+                {"q": 2, "r": 0}
+            ]
+        },
+        {
+            "ant": "ant2",
+            "path": [
+                {"q": 1, "r": 0},
+                {"q": 1, "r": -1},
+                {"q": 0, "r": -1}
+            ]
+        },
+        {
+            "ant": "ant3",
+            "path": [
+                {"q": -1, "r": 1},
+                {"q": -1, "r": 0},
+                {"q": 0, "r": 0}
+            ]
+        }
+    ]
 
     return test_data
 

@@ -28,6 +28,9 @@ def main():
     input_text = ""
     input_prompt = ""
     input_callback = None
+    # Таймер для анимации
+    animation_timer = 0
+    animation_speed = 0.5  # Скорость анимации (сегментов в секунду)
 
     def handle_round_input(text):
         nonlocal current_round, game_log, hex_map, current_index
@@ -62,6 +65,10 @@ def main():
     running = True
     while running:
         current_time = time.time()
+        delta_time = clock.get_time() / 1000.0  # В секундах
+        current_time = time.time()
+
+
 
         # Автоматическое воспроизведение
         if auto_play and game_log:
@@ -149,9 +156,34 @@ def main():
                     elif event.key == pygame.K_DOWN:
                         # Уменьшить скорость воспроизведения
                         replay_speed = max(replay_speed - 0.5, 0.5)
-
+            # Добавляем управление анимацией
+            if event.type == pygame.KEYDOWN and not input_active:
+                if event.key == pygame.K_a:
+                    # Вкл/выкл анимацию
+                    animation_speed = 0 if animation_speed > 0 else 0.5
+                elif event.key == pygame.K_PLUS or event.key == pygame.K_EQUALS:
+                    # Увеличить скорость анимации
+                    animation_speed = min(animation_speed + 0.1, 2.0)
+                elif event.key == pygame.K_MINUS:
+                    # Уменьшить скорость анимации
+                    animation_speed = max(animation_speed - 0.1, 0.1)
         # Отрисовка
         screen.fill(BACKGROUND)
+
+        # Автоматическое воспроизведение
+        if auto_play and game_log:
+            if current_time - last_update > 1.0 / replay_speed:
+                current_index = (current_index + 1) % len(game_log)
+                if hex_map:
+                    hex_map.load_from_json(game_log[current_index])
+                last_update = current_time
+
+        # Обновление анимации
+        if hex_map:
+            animation_timer += delta_time
+            if animation_timer > 0.05:  # Обновляем анимацию каждые 50мс
+                hex_map.update_animation(animation_timer * animation_speed)
+                animation_timer = 0
 
         # Рисуем игровое состояние
         if hex_map:
@@ -174,7 +206,11 @@ def main():
             "  </>: предыдущее/следующее состояние",
             "  Home/End: первое/последнее состояние",
             "  Пробел: автовоспроизведение",
-            "  ^/v: скорость воспроизведения"
+            "  ^/v: скорость воспроизведения",
+            f"Анимация: {'ВКЛ' if animation_speed > 0 else 'ВЫКЛ'} | Скорость: {animation_speed:.1f}",
+            "Управление анимацией:",
+            "  A: вкл/выкл анимацию",
+            "  +/-: скорость анимации"
         ]
 
         # Список доступных раундов

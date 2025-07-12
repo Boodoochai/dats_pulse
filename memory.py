@@ -1,43 +1,168 @@
-class memory:
-    pass
+class Memory:
+    def __init__(self):
+        # Последний ход, когда видели каждую клетку: {(q, r): turn_no}
+        self.last_seen = {}
 
-# Инициализация памяти в начале игры
-def init_memory():
-    return {
-        "last_seen": {},  # {(q, r): last_turn}
-        "tiles": {},  # {(q, r): tile_info}
-        "food": {},  # {(q, r): amount}
-        "enemies": set(),  # {(q, r)}
-        "enemy_bases": set()  # {(q, r)} - предполагаемые позиции
-    }
+        # Информация о клетках: {(q, r): {'type': tile_type, 'cost': cost}}
+        self.tiles = {}
 
-# Обновление памяти после каждого хода
-def update_memory(mem, arena):
-    current_turn = arena["turnNo"]
+        # Ресурсы на клетках: {(q, r): {'type': food_type, 'amount': amount}}
+        self.food = {}
 
-    # Обновляем информацию о клетках
-    for tile in arena["map"]:
-        pos = (tile["q"], tile["r"])
-        mem["tiles"][pos] = tile
-        mem["last_seen"][pos] = current_turn
+        # Позиции врагов: {(q, r)}
+        self.enemies = set()
 
-    # Обновляем информацию о еде
-    for food in arena["food"]:
-        pos = (food["q"], food["r"])
-        mem["food"][pos] = food["amount"]
-        mem["last_seen"][pos] = current_turn
+        # Предполагаемые позиции вражеских баз: {(q, r)}
+        self.enemy_bases = set()
 
-    # Обновляем информацию о врагах
-    for enemy in arena["enemies"]:
-        pos = (enemy["q"], enemy["r"])
-        mem["enemies"].add(pos)
-        mem["last_seen"][pos] = current_turn
+        # Цели юнитов: {unit_id: (target_q, target_r)}
+        self.unit_targets = {}
 
-    # Обновляем информацию о базах (если обнаружили)
-    # В реальной игре мы не видим вражеские базы напрямую,
-    # но можем предполагать по скоплению врагов и активности
-    # Это можно улучшать в процессе игры
-    # Здесь просто примерная реализация
-    for enemy in arena["enemies"]:
-        if enemy["type"] == 1:  # Рабочие
-            mem["enemy_bases"].add((enemy["q"], enemy["r"]))
+        # История перемещений: {unit_id: [(q, r), ...]}
+        self.movement_history = {}
+
+        # Обнаруженные вражеские муравейники: {(q, r)}
+        self.enemy_anthills = set()
+
+        # Исследованные кислотные зоны: {(q, r)}
+        self.acid_zones = set()
+
+        # Текущий ход (обновляется при каждом обновлении)
+        self.current_turn = 0
+
+    def update_from_arena(self, arena):
+        """Обновляет память на основе текущего состояния арены"""
+        self.current_turn = arena.get("turnNo", 0)
+
+        # Обновляем информацию о клетках
+        for tile in arena.get("map", []):
+            pos = (tile['q'], tile['r'])
+            self.tiles[pos] = {
+                'type': tile['type'],
+                'cost': tile.get('cost', 1)
+            }
+            self.last_seen[pos] = self.current_turn
+
+            # Запоминаем кислотные зоны
+            if tile['type'] == 4:  # Кислота
+                self.acid_zones.add(pos)
+
+        # Обновляем информацию о еде
+        for food in arena.get("food", []):
+            pos = (food['q'], food['r'])
+            self.food[pos] = {
+                'type': food['type'],
+                'amount': food['amount']
+            }
+            self.last_seen[pos] = self.current_turn
+
+        # Обновляем информацию о врагах
+        self.enemies.clear()
+        for enemy in arena.get("enemies", []):
+            pos = (enemy['q'], enemy['r'])
+            self.enemies.add(pos)
+            self.last_seen[pos] = self.current_turn
+
+            # Предполагаем вражеские базы по скоплению рабочих
+            if enemy.get('type') == 0:  # Рабочие
+                self.enemy_bases.add(pos)
+
+        # Обновляем домашние позиции
+        self.home_positions = set()
+        for home in arena.get("home", []):
+            self.home_positions.add((home['q'], home['r']))
+
+        # Обновляем позиции вражеских баз
+        self.enemy_bases = set()
+        for enemy in arena.get("enemies", []):
+            # Предполагаем вражеские базы по скоплению рабочих
+            if enemy.get('type') == 0:  # Рабочие
+                self.enemy_bases.add((enemy['q'], enemy['r']))
+
+    def update_unit_position(self, unit_id, position):
+        """Обновляет позицию юнита и его историю перемещений"""
+        q, r = position
+
+        # Обновляем историю перемещений
+        if unit_id not in self.movement_history:
+            self.movement_history[unit_id] = []
+        self.movement_history[unit_id].append((q, r))
+
+        # Ограничиваем историю последними 10 позициями
+        if len(self.movement_history[unit_id]) > 10:
+            self.movement_history[unit_id] = self.movement_history[unit_id][-10:]
+
+        # Помечаем клетку как исследованную
+        self.last_seen[(q, r)] = self.current_turn
+
+    def set_unit_target(self, unit_id, target):
+        """Устанавливает цель для юнита"""
+        self.unit_targets[unit_id] = target
+
+    def get_unit_target(self, unit_id):
+        """Возвращает текущую цель юнита"""
+        return self.unit_targets.get(unit_id)
+
+    def get_unseen_neighbors(self, pos):
+        """Возвращает непросмотренных соседей для позиции"""
+        q, r = pos
+        neighbors = self.get_neighbors(q, r)
+        return [n for n in neighbors if n not in self.last_seen]
+
+    def get_neighbors(self, q, r):
+        """Возвращает соседние гексы для позиции"""
+        if r % 2 == 0:
+            return [
+                (q + 1, r), (q, r - 1), (q - 1, r - 1),
+                (q - 1, r), (q - 1, r + 1), (q, r + 1)
+            ]
+        else:
+            return [
+                (q + 1, r - 1), (q + 1, r), (q, r - 1),
+                (q - 1, r), (q, r + 1), (q + 1, r + 1)
+            ]
+
+    def get_tile_type(self, q, r):
+        """Возвращает тип гекса из памяти"""
+        pos = (q, r)
+        if pos in self.tiles:
+            return self.tiles[pos]['type']
+        return None
+
+    def get_food_info(self, q, r):
+        """Возвращает информацию о еде на клетке"""
+        return self.food.get((q, r))
+
+    def is_dangerous(self, q, r):
+        """Проверяет, является ли позиция опасной"""
+        pos = (q, r)
+        return pos in self.acid_zones or pos in self.enemies
+
+    def get_frontier_cells(self):
+        """Возвращает клетки на границе исследованной территории"""
+        frontier = set()
+        for pos in self.last_seen:
+            for neighbor in self.get_neighbors(*pos):
+                if neighbor not in self.last_seen:
+                    frontier.add(pos)
+                    break
+        return frontier
+
+    def get_least_recently_seen(self, max_distance=10):
+        """Возвращает наименее недавно просмотренные клетки в пределах расстояния"""
+        # Фильтруем клетки, которые видели не позже текущего хода - max_distance
+        threshold = self.current_turn - max_distance
+        return [pos for pos, last_turn in self.last_seen.items()
+                if last_turn <= threshold]
+
+    def get_unit_position(self, unit_id):
+        """Возвращает текущую позицию юнита из истории"""
+        if unit_id in self.movement_history and self.movement_history[unit_id]:
+            return self.movement_history[unit_id][-1]
+        return None
+
+    def hex_distance(self, q1, r1, q2, r2):
+        """Вычисляет расстояние между гексами"""
+        s1 = -q1 - r1
+        s2 = -q2 - r2
+        return max(abs(q1 - q2), abs(r1 - r2), abs(s1 - s2))
