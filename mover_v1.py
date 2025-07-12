@@ -131,7 +131,7 @@ def find_path(start, target, graph, values, cost_map, max_cost, mem):
     if best_paths:
         # Находим клетку с максимальной ценностью в пределах досягаемости
         best_pos = max(best_paths.keys(), key=lambda p: best_scores[p])
-        return best_paths[best_pos][1:]  # Исключаем стартовую позицию
+        return best_paths[best_pos]  # Исключаем стартовую позицию
 
     return []  # Нет доступных путей
 
@@ -194,6 +194,8 @@ def do_moves(arena, logs, mem):
             "ant": unit_id,
             "path": api_path
         })
-
+    arena['moves'] = moves
+    for i in moves:
+        i['path'] = i['path'][1:]
 
     return moves
