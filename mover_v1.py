@@ -231,5 +231,7 @@ def do_moves(arena, logs, mem):
             "path": api_path
         })
     arena['moves'] = moves
+    for i in moves:
+        i['path'] = i['path'][1:]
 
     return moves
