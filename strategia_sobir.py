@@ -50,7 +50,7 @@ def kryt(mem, x, y) -> float:
     # 5. Штраф за занятость клетки
     if ((x, y) in mem.enemies):
         score += ENEMY_OCCUPIED_PENALTY
-    if (x, y) in mem.ants and mem.ants[(x, y)]['type'] == '0':
+    if (x, y) in mem.ants and mem.ants[(x, y)]['type'] == 0:
         score += FRIEND_OCCUPIED_PENALTY
 
     return score
