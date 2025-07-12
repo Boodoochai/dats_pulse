@@ -6,10 +6,10 @@ FRIEND_OCCUPIED_PENALTY = -100.0 # Штраф за то, что клетка у�
 ENEMY_OCCUPIED_PENALTY = -100.0  # Штраф за то, что клетка уже занята врагом
 EXPLORATION_BONUS = 5.0  # Бонус за исследование новых территорий
 UNSEEN_PENALTY = -3.0  # Штраф за неизведанные клетки рядом
-ACID_PENALTY = -7.0  # Штраф за кислоту
+ACID_PENALTY = -70.0  # Штраф за кислоту
 DIRT_PENALTY = -1.0  # Штраф за грязь (высокая стоимость ОП)
 ENEMY_BASE_PENALTY = -3.0  # Штраф за приближение к вражеской базе
-FOOD_BONUS = 2.0  # Бонус за еду
+FOOD_BONUS = 70.0  # Бонус за еду
 BASE_PENALTY = -2.0  # Штраф за нахождение на своей базе (неинтересно)
 FRONTIER_BONUS = 3.0  # Бонус за "фронтирные" клетки (граница известного)
 VISION_BONUS = 1.5  # Бонус за клетки с хорошим обзором
@@ -29,21 +29,23 @@ ENTRANCE_CORRIDOR_PENALTY = -15.0  # Уменьшенный штраф
 EXIT_CORRIDOR_PENALTY = -12.0      # Уменьшенный штраф
 ENTRANCE_FULL_BONUS = 25.0         # Увеличенный бонус
 EXIT_EMPTY_BONUS = 20.0            # Новый бонус для пустых муравьев
-CORRIDOR_OCCUPANCY_PENALTY = -10.0 # Штраф за занятость клетки в коридоре
+CORRIDOR_OCCUPANCY_PENALTY = -50.0 # Штраф за занятость клетки в коридоре
 
 # Предпочитаемые типы еды (можно настроить)
 PREFERRED_FOOD_TYPES = [1, 2]  # Пример: ягоды и грибы
 # Обновленные константы для коридоров
-ENTRANCE_CORRIDOR_PENALTY = -15.0
-EXIT_CORRIDOR_PENALTY = -12.0
-ENTRANCE_FULL_BONUS = 25.0
-EXIT_EMPTY_BONUS = 20.0
-CORRIDOR_OCCUPANCY_PENALTY = -10.0
+# ENTRANCE_CORRIDOR_PENALTY = -15.0
+# EXIT_CORRIDOR_PENALTY = -12.0
+# ENTRANCE_FULL_BONUS = 25.0
+# EXIT_EMPTY_BONUS = 20.0
+# CORRIDOR_OCCUPANCY_PENALTY = -10.0
 
 
 def get_main_home(mem):
     """Возвращает главный улей (первый в списке)"""
-    return mem.home_positions[0] if mem.home_positions else None
+    for i in mem.home_positions:
+        return i
+    return None
 
 
 def get_entrance_corridor(home_pos):
@@ -130,7 +132,8 @@ def priyat(mem, ant, x, y) -> float:
         if in_exit:
             if not has_food:
                 # Бонус за движение без еды от улья
-                score += EXIT_EMPTY_BONUS
+                # score += EXIT_EMPTY_BONUS
+                pass
             else:
                 # Штраф за нахождение с едой на пути от улья
                 score += EXIT_CORRIDOR_PENALTY
@@ -156,15 +159,18 @@ def kryt_sobir(mem, ant, x, y) -> float:
     is_full = ant.get('food', {}).get('amount', 0) >= MAX_FOOD_CAPACITY
 
     # 2. Если муравей полностью загружен едой
-    if is_full:
-        if main_home:
+    if main_home:
+        dist = distance(cell_pos, main_home)
+
+        if is_full:
             # Бонус за движение к улью
-            dist = distance(cell_pos, main_home)
             score += PATH_TO_HOME_BONUS / (dist + 1)
 
             # Штраф за нахождение в выходном коридоре
             if cell_pos in get_exit_corridor(main_home):
                 score += EXIT_CORRIDOR_PENALTY
+        else:
+            score += PATH_TO_HOME_BONUS * (dist + 1)
 
         # 3. Если у муравья нет еды
     elif not has_food:
@@ -215,10 +221,13 @@ def kryt_sobir(mem, ant, x, y) -> float:
             score += FRIEND_OCCUPIED_PENALTY
 
     # 6. Бонус за путь к цели
-    if mem.home and has_food:
+    if mem.home:
         closest_home = min(mem.home, key=lambda h: distance(cell_pos, h))
         dist_to_home = distance(cell_pos, closest_home)
-        score += PATH_TO_HOME_BONUS / (dist_to_home + 1)
+        if is_full:
+            score += PATH_TO_HOME_BONUS / (dist_to_home + 1)
+      #  else:
+      #      score += PATH_TO_HOME_BONUS * (dist_to_home + 1)
 
     return score
 # Вспомогательная функция для расстояния
@@ -311,7 +320,7 @@ def find_target(mem, ant, unit_id, kryt_func, priyat_func):
         p = priyat_func(mem, ant, pos[0], pos[1])
 
         # Комбинированная оценка с учетом расстояния
-        score = (k + p * 0.3) - DISTANCE_WEIGHT * normalized_dist
+        score = (k + p *0.7) - DISTANCE_WEIGHT * normalized_dist
 
         # Обновляем лучшую цель
         if score > best_score:
