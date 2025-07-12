@@ -17,13 +17,13 @@ VISION_BONUS = 1.5  # Бонус за клетки с хорошим обзор�
 DISTANCE_WEIGHT = 0.3  # Коэффициент влияния расстояния на выбор цели
 MAX_FOOD_CAPACITY = 4  # Максимальная вместимость муравья
 HOME_BONUS = 50.0      # Бонус за клетку улья
-FOOD_BONUS = 10.0       # Базовый бонус за еду
+# FOOD_BONUS = 10.0       # Базовый бонус за еду
 SAME_FOOD_BONUS = 15.0  # Бонус за еду того же типа
 PREFERRED_FOOD_BONUS = 5.0  # Бонус за предпочитаемые типы еды
 PATH_TO_HOME_BONUS = 20.0   # Бонус за приближение к улью
-ENEMY_OCCUPIED_PENALTY = -50.0  # Штраф за врага в клетке
+# ENEMY_OCCUPIED_PENALTY = -50.0  # Штраф за врага в клетке
 NEAR_ENEMY_PENALTY = -20.0     # Штраф за врага рядом
-FRIEND_OCCUPIED_PENALTY = -10.0  # Штраф за своего муравья в клетке
+# FRIEND_OCCUPIED_PENALTY = -10.0  # Штраф за своего муравья в клетке
 
 # Предпочитаемые типы еды (можно настроить)
 PREFERRED_FOOD_TYPES = [1, 2]  # Пример: ягоды и грибы
@@ -135,14 +135,16 @@ def priyat(mem, ant, x, y) -> float:
         score += FOOD_BONUS
 
     # 4. Своя база (неинтересно для разведки)
-    if pos in mem.home_positions:
-        score += BASE_PENALTY
+
 
     # 5. Избегаем врагов
     if any(mem.hex_distance(x, y, enemy[0], enemy[1]) <= 2 for enemy in mem.enemies):
         score += -2.0
         # 6. Виртуальные коридоры улья (только для собирателей)
-    if is_worker:
+
+    if pos in mem.home_positions:
+        score += BASE_PENALTY
+    else:
         # Для каждого улья проверяем коридоры
         for home in mem.home_positions:
             # Входной коридор (для муравьев БЕЗ еды)
