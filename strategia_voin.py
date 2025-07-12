@@ -2,8 +2,7 @@
 import math
 from collections import deque
 
-# Штраф за то, что клетка уже занята другом того же типа
-FRIEND_OCCUPIED_PENALTY = -100.0
+FRIEND_OCCUPIED_PENALTY = -100.0 # Штраф за то, что клетка уже занята другом того же типа
 ENEMY_OCCUPIED_PENALTY = -100.0  # Штраф за то, что клетка уже занята врагом
 EXPLORATION_BONUS = 5.0  # Бонус за исследование новых территорий
 UNSEEN_PENALTY = -3.0  # Штраф за неизведанные клетки рядом

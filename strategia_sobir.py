@@ -2,8 +2,7 @@
 import math
 from collections import deque
 
-# Штраф за то, что клетка уже занята другом того же типа
-FRIEND_OCCUPIED_PENALTY = -100.0
+FRIEND_OCCUPIED_PENALTY = -100.0 # Штраф за то, что клетка уже занята другом того же типа
 ENEMY_OCCUPIED_PENALTY = -100.0  # Штраф за то, что клетка уже занята врагом
 EXPLORATION_BONUS = 5.0  # Бонус за исследование новых территорий
 UNSEEN_PENALTY = -3.0  # Штраф за неизведанные клетки рядом
@@ -15,7 +14,6 @@ BASE_PENALTY = -2.0  # Штраф за нахождение на своей ба
 FRONTIER_BONUS = 3.0  # Бонус за "фронтирные" клетки (граница известного)
 VISION_BONUS = 1.5  # Бонус за клетки с хорошим обзором
 DISTANCE_WEIGHT = 0.3  # Коэффициент влияния расстояния на выбор цели
-
 
 def kryt(mem, x, y) -> float:
     """
