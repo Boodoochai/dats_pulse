@@ -140,6 +140,12 @@ class Ant:
         self.health = data['health']
         self.type = data['type']
         self.food = data.get('food', {})
+        self.type_colors = {
+            0: (70, 130, 230),  # Worker: blue
+            1: (230, 70, 70),  # Soldier: red
+            2: (50, 200, 50),  # Scout: green
+            3: (180, 50, 200)  # Other: purple
+        }
 
     def get_pixel_coords(self):
         # Используем ту же логику, что и для гексов
@@ -151,7 +157,10 @@ class Ant:
         center_x, center_y = self.get_pixel_coords()
 
         # Тело юнита
-        pygame.draw.circle(surface, PLAYER_COLOR, (center_x, center_y), HEX_SIZE // 2)
+        # pygame.draw.circle(surface, PLAYER_COLOR, (center_x, center_y), HEX_SIZE // 2)
+
+        color = self.type_colors.get(self.type, (255, 255, 255))
+        pygame.draw.circle(surface, color, (center_x, center_y), HEX_SIZE // 2)
 
         # Глаза
         pygame.draw.circle(surface, (255, 255, 255), (center_x - 8, center_y - 5), 5)
@@ -169,10 +178,14 @@ class Ant:
         pygame.draw.rect(surface, (0, 200, 0),
                          (center_x - 20, center_y - 35, 40 * (self.health / 100), 5))
 
-        # Иконка типа
-        ant_types = {1: "W", 2: "S", 3: "C"}
+
+        # Рисуем метку типа
+        ant_types = {0: "W", 1: "S", 2: "C", 3: "?"}
         font = pygame.font.SysFont(None, 24)
-        text = font.render(ant_types.get(self.type, "?"), True, (255, 255, 255))
+
+        # Выбираем цвет текста для контраста
+        text_color = (30, 30, 30) if self.type in [0, 2] else (255, 255, 255)
+        text = font.render(ant_types.get(self.type, "?"), True, text_color)
         text_rect = text.get_rect(center=(center_x, center_y + 20))
         surface.blit(text, text_rect)
 
