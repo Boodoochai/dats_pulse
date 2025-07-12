@@ -344,6 +344,7 @@ class HexMap:
                 self.moves[ant_id] = path
                 self.current_paths[ant_id] = path
 
+
     def update_visibility(self):
         """Обновление видимости гексов на основе позиции юнитов и пятна"""
         # Сначала сбрасываем видимость

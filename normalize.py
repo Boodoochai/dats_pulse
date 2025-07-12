@@ -27,4 +27,11 @@ def normalize_coordinates(game_state):
     # Нормализуем сам spot
     game_state['state']['spot'] = normalize(game_state['state']['spot'])
 
+    if "moves" in game_state['state']:
+        for i in game_state['state']['moves']:
+            for j in i['path']:
+                j['q'] -= spot_q
+                j['r'] -= spot_r
+
+
     return game_state
