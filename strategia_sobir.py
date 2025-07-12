@@ -33,7 +33,113 @@ CORRIDOR_OCCUPANCY_PENALTY = -10.0 # Штраф за занятость клет
 
 # Предпочитаемые типы еды (можно настроить)
 PREFERRED_FOOD_TYPES = [1, 2]  # Пример: ягоды и грибы
+# Обновленные константы для коридоров
+ENTRANCE_CORRIDOR_PENALTY = -15.0
+EXIT_CORRIDOR_PENALTY = -12.0
+ENTRANCE_FULL_BONUS = 25.0
+EXIT_EMPTY_BONUS = 20.0
+CORRIDOR_OCCUPANCY_PENALTY = -10.0
 
+
+def get_main_home(mem):
+    """Возвращает главный улей (первый в списке)"""
+    return mem.home_positions[0] if mem.home_positions else None
+
+
+def get_entrance_corridor(home_pos):
+    """Возвращает клетки входного коридора (вертикаль вверх) относительно главного улья"""
+    if not home_pos:
+        return []
+
+    q, r = home_pos
+    corridor = []
+    for i in range(1, CORRIDOR_LENGTH + 1):
+        corridor.append((q, r - i))  # Движение вверх
+    return corridor
+
+
+def get_exit_corridor(home_pos):
+    """Возвращает клетки выходного коридора (вертикаль вниз) относительно главного улья"""
+    if not home_pos:
+        return []
+
+    q, r = home_pos
+    corridor = []
+    for i in range(1, CORRIDOR_LENGTH + 1):
+        corridor.append((q, r + i))  # Движение вниз
+    return corridor
+
+
+def priyat(mem, ant, x, y) -> float:
+    """
+    Оценивает непосредственную привлекательность клетки:
+    - Безопасность
+    - Ресурсы
+    - Стоимость перемещения
+    - Единая система коридоров относительно главного улья
+    """
+    score = 0.0
+    pos = (x, y)
+    ant_type = ant.get('type', 0)
+    has_food = ant.get('food', {}).get('amount', 0) > 0
+    is_full = ant.get('food', {}).get('amount', 0) >= MAX_FOOD_CAPACITY
+
+    # 1. Опасные территории
+    tile_type = mem.get_tile_type(x, y)
+    if tile_type == 4:  # Кислота
+        score += ACID_PENALTY
+    elif tile_type == 3:  # Грязь
+        score += DIRT_PENALTY
+
+    # 2. Вражеские территории
+    if any(mem.hex_distance(x, y, base[0], base[1]) <= 3 for base in mem.enemy_bases):
+        score += ENEMY_BASE_PENALTY
+
+    # 3. Ресурсы
+    if mem.get_food_info(x, y) is not None:
+        score += FOOD_BONUS
+
+    # 4. Своя база
+    if pos in mem.home_positions:
+        if not has_food and not is_full:
+            score += BASE_PENALTY
+
+    # 5. Избегаем врагов
+    if any(mem.hex_distance(x, y, enemy[0], enemy[1]) <= 2 for enemy in mem.enemies):
+        score += -2.0
+
+    # 6. Единая система коридоров относительно главного улья
+    main_home = get_main_home(mem)
+    if main_home and ant_type == 0:  # Только для воркеров
+        entrance_corridor = get_entrance_corridor(main_home)
+        exit_corridor = get_exit_corridor(main_home)
+
+        in_entrance = pos in entrance_corridor
+        in_exit = pos in exit_corridor
+
+        # Правила для входного коридора (к улью)
+        if in_entrance:
+            if has_food:
+                # Бонус за движение с едой к улью
+                score += ENTRANCE_FULL_BONUS
+            else:
+                # Штраф за нахождение без еды на пути к улью
+                score += ENTRANCE_CORRIDOR_PENALTY
+
+        # Правила для выходного коридора (от улья)
+        if in_exit:
+            if not has_food:
+                # Бонус за движение без еды от улья
+                score += EXIT_EMPTY_BONUS
+            else:
+                # Штраф за нахождение с едой на пути от улья
+                score += EXIT_CORRIDOR_PENALTY
+
+        # Штраф за занятость клетки в коридоре
+        if (in_entrance or in_exit) and pos in mem.ants:
+            score += CORRIDOR_OCCUPANCY_PENALTY
+
+    return score
 
 def kryt_sobir(mem, ant, x, y) -> float:
     """
@@ -42,6 +148,7 @@ def kryt_sobir(mem, ant, x, y) -> float:
     score = 0.0
     cell_pos = (x, y)
     ant_id = ant['id']
+    main_home = get_main_home(mem)
 
     # 1. Состояние муравья
     has_food = ant.get('food', {}).get('amount', 0) > 0
@@ -50,23 +157,20 @@ def kryt_sobir(mem, ant, x, y) -> float:
 
     # 2. Если муравей полностью загружен едой
     if is_full:
-        # Максимальный приоритет - клетки своего улья
-        if cell_pos in mem.home:
-            score += HOME_BONUS
-
-        # Бонус за кратчайший путь к улью
-        if mem.home:
-            closest_home = min(mem.home, key=lambda h: distance(cell_pos, h))
-            dist = distance(cell_pos, closest_home)
+        if main_home:
+            # Бонус за движение к улью
+            dist = distance(cell_pos, main_home)
             score += PATH_TO_HOME_BONUS / (dist + 1)
 
-        # Штраф за нахождение в выходном коридоре
-        for home in mem.home_positions:
-            if cell_pos in get_exit_corridor(home):
-                score += EXIT_CORRIDOR_PENALTY / 2
+            # Штраф за нахождение в выходном коридоре
+            if cell_pos in get_exit_corridor(main_home):
+                score += EXIT_CORRIDOR_PENALTY
 
-    # 3. Если у муравья нет еды
+        # 3. Если у муравья нет еды
     elif not has_food:
+        # Штраф за нахождение во входном коридоре
+        if main_home and cell_pos in get_entrance_corridor(main_home):
+            score += ENTRANCE_CORRIDOR_PENALTY
         # Максимальный приоритет - клетки с едой
         if cell_pos in mem.food:
             food_amount = mem.food[cell_pos]['amount']
@@ -122,83 +226,6 @@ def distance(pos1, pos2):
     q1, r1 = pos1
     q2, r2 = pos2
     return max(abs(q1 - q2), abs(r1 - r2), abs(-q1 - r1 + q2 + r2))
-
-
-def priyat(mem, ant, x, y) -> float:
-    """
-    Оценивает непосредственную привлекательность клетки:
-    - Безопасность
-    - Ресурсы
-    - Стоимость перемещения
-    - Коридоры улья
-    """
-    score = 0.0
-    pos = (x, y)
-    ant_type = ant.get('type', 0)
-    has_food = ant.get('food', {}).get('amount', 0) > 0
-    is_full = ant.get('food', {}).get('amount', 0) >= MAX_FOOD_CAPACITY
-
-    # Получаем состояние муравья (только для собирателей)
-    is_worker = ant_type == 0
-
-    # 1. Опасные территории
-    tile_type = mem.get_tile_type(x, y)
-    if tile_type == 4:  # Кислота
-        score += ACID_PENALTY
-    elif tile_type == 3:  # Грязь
-        score += DIRT_PENALTY
-
-    # 2. Вражеские территории
-    if any(mem.hex_distance(x, y, base[0], base[1]) <= 3 for base in mem.enemy_bases):
-        score += ENEMY_BASE_PENALTY
-
-    # 3. Ресурсы
-    if mem.get_food_info(x, y) is not None:
-        score += FOOD_BONUS
-
-    # 4. Своя база
-    if pos in mem.home_positions:
-        # Штраф за нахождение в улье без причины
-        if not has_food and not is_full:
-            score += BASE_PENALTY
-
-    # 5. Избегаем врагов
-    if any(mem.hex_distance(x, y, enemy[0], enemy[1]) <= 2 for enemy in mem.enemies):
-        score += -2.0
-
-    # 6. Виртуальные коридоры улья (только для собирателей)
-    if is_worker:
-        # Для каждого улья проверяем коридоры
-        for home in mem.home_positions:
-            entrance_corridor = get_entrance_corridor(home)
-            exit_corridor = get_exit_corridor(home)
-
-            # Проверка принадлежности к коридорам
-            in_entrance = pos in entrance_corridor
-            in_exit = pos in exit_corridor
-
-            # Жесткие правила для коридоров:
-            if in_entrance:
-                if has_food:
-                    # Бонус за нахождение во входном коридоре с едой
-                    score += ENTRANCE_FULL_BONUS
-                else:
-                    # Штраф за нахождение во входном коридоре без еды
-                    score += ENTRANCE_CORRIDOR_PENALTY
-
-            if in_exit:
-                if not has_food:
-                    # Бонус за нахождение в выходном коридоре без еды
-                    score += EXIT_EMPTY_BONUS
-                else:
-                    # Штраф за нахождение в выходном коридоре с едой
-                    score += EXIT_CORRIDOR_PENALTY
-
-            # Штраф за занятость клетки в коридоре
-            if (in_entrance or in_exit) and pos in mem.ants:
-                score += CORRIDOR_OCCUPANCY_PENALTY
-
-    return score
 
 # Новые константы для коридоров
 
