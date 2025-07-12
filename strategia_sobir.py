@@ -122,7 +122,7 @@ def priyat(mem, ant, x, y) -> float:
     has_food = ant.get('food', {}).get('amount', 0) > 0
     is_full = ant.get('food', {}).get('amount', 0) >= MAX_FOOD_CAPACITY
 
-    if cell_pos in mem.home:
+    if pos in mem.home:
         if is_full:
             return 10000
         else:
@@ -172,13 +172,13 @@ def priyat(mem, ant, x, y) -> float:
                 # Входной коридор: нельзя с едой (кроме полной)
                 score += ENTRANCE_CORRIDOR_PENALTY
 
-            if in_exit and not is_full:
-                # Выходной коридор: нельзя без еды
-                score += ENTRANCE_FULL_BONUS
-
-            if in_entrance and is_full:
-                # Полным муравьям в входном коридоре - бонус (они идут в улей)
-                score += ENTRANCE_FULL_BONUS
+            # if in_exit and not is_full:
+            #     # Выходной коридор: нельзя без еды
+            #     score += ENTRANCE_FULL_BONUS
+            #
+            # if in_entrance and is_full:
+            #     # Полным муравьям в входном коридоре - бонус (они идут в улей)
+            #     score += ENTRANCE_FULL_BONUS
 
             if in_entrance and not is_full:
                 # Полным муравьям в выходном коридоре - штраф (они должны уходить)
