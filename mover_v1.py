@@ -34,7 +34,7 @@ def move_unit(arena, mem, unit_id, kryt, priyat, target) -> list:
     values = {}
     for pos in graph.keys():
         # Комбинируем привлекательность и крутость
-        values[pos] = priyat(pos) + kryt(pos)
+        values[pos] = priyat(pos[0], pos[1]) + kryt(pos[0], pos[1])
 
     # Находим оптимальный путь
     path = find_path(start, target, graph, values, cost_map, speed, mem)

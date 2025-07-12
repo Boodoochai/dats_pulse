@@ -144,7 +144,7 @@ def start():
     else:
         print('Игра началась', -reg_info['lobbyEndsIn'], 'секунд назад')
 
-    mem = memory.memmory()
+    mem = memory.Memory()
 
     while True:
         print('-' * 40)
@@ -180,6 +180,7 @@ def start():
         round_duration = end_time - start_time
         print('На ход потрачено:', round_duration, 'секунд.')
         print('Осталось:', 300 - arena['turnNo'], 'раундов')
+        print('Текущий счёт:', arena['score'])
         if (round_duration > arena['nextTurnIn']):
             continue
         else:
