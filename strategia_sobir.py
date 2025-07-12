@@ -95,12 +95,6 @@ def kryt_sobir(mem, ant, x, y) -> float:
     if cell_pos in mem.ants and mem.ants[cell_pos]['id'] != ant['id']:
         score += FRIEND_OCCUPIED_PENALTY
 
-    # 6. Бонус за путь к цели
-    if mem.home:
-        closest_home = min(mem.home, key=lambda h: distance(cell_pos, h))
-        dist_to_home = distance(cell_pos, closest_home)
-        score += PATH_TO_HOME_BONUS / (dist_to_home + 1)
-
     return score
 # Вспомогательная функция для расстояния
 def distance(pos1, pos2):
@@ -192,7 +186,7 @@ def priyat(mem, ant, x, y) -> float:
     return score
 
 # Новые константы для коридоров
-MAX_FOOD_CAPACITY = 4
+
 CORRIDOR_LENGTH = 5
 ENTRANCE_CORRIDOR_PENALTY = -500.0
 EXIT_CORRIDOR_PENALTY = -400.0
