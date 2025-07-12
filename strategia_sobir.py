@@ -168,19 +168,19 @@ def priyat(mem, ant, x, y) -> float:
             in_exit = pos in exit_corridor
 
             # Жесткие правила для коридоров:
-            if in_entrance and has_food and not is_full:
+            if in_exit and is_full:
                 # Входной коридор: нельзя с едой (кроме полной)
                 score += ENTRANCE_CORRIDOR_PENALTY
 
-            if in_exit and not has_food:
+            if in_exit and not is_full:
                 # Выходной коридор: нельзя без еды
-                score += EXIT_CORRIDOR_PENALTY
+                score += ENTRANCE_FULL_BONUS
 
             if in_entrance and is_full:
                 # Полным муравьям в входном коридоре - бонус (они идут в улей)
                 score += ENTRANCE_FULL_BONUS
 
-            if in_exit and is_full:
+            if in_entrance and not is_full:
                 # Полным муравьям в выходном коридоре - штраф (они должны уходить)
                 score += EXIT_CORRIDOR_PENALTY
 
