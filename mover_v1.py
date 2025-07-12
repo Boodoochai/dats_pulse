@@ -206,15 +206,19 @@ def do_moves(arena, logs, mem):
         if ant_type == 0:
             f_kryt = strategia_sobir.kryt_sobir
             f_priyat = strategia_sobir.priyat
+            target = strategia_sobir.find_target(
+                mem, ant, unit_id, f_kryt, f_priyat)
         if ant_type == 1:
             f_kryt = strategia_voin.kryt
             f_priyat = strategia_voin.priyat
+            target = strategia_voin.find_target(
+                mem, ant, unit_id, f_kryt, f_priyat)
         if ant_type == 2:
             f_kryt = strategia_razved.kryt
             f_priyat = strategia_razved.priyat
         # Находим цель для этого муравья
-        target = strategia_razved.find_target(
-            mem, ant, unit_id, f_kryt, f_priyat)
+            target = strategia_razved.find_target(
+                mem, ant, unit_id, f_kryt, f_priyat)
 
         # Вычисляем путь
         path = move_unit(arena, mem, unit_id,

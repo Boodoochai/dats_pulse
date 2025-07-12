@@ -182,9 +182,13 @@ def start():
 
         print()
         print("Отправка ходов...")
+        st_time = time.time()
         response = client.send_moves(moves)
         # print(json.dumps(response, indent=2, ensure_ascii=False))
-
+        en_time = time.time()
+        d_time = en_time - st_time
+        print('Отпрака ходов заняла:', d_time, 'секунд.')
+        
         st_time = time.time()
         save_game_state.save_game_state(arena, cur_round[15:])
         # save_game_state.save_game_state(arena, cur_round[17:])

@@ -142,36 +142,41 @@ def priyat(mem, ant, x, y) -> float:
     if any(mem.hex_distance(x, y, enemy[0], enemy[1]) <= 2 for enemy in mem.enemies):
         score += -2.0
         # 6. Виртуальные коридоры улья (только для собирателей)
-        if is_worker:
-            # Для каждого улья проверяем коридоры
-            for home in mem.home_positions:
-                # Входной коридор (для муравьев БЕЗ еды)
-                entrance_corridor = get_entrance_corridor(home)
-                # Выходной коридор (для муравьев С едой)
-                exit_corridor = get_exit_corridor(home)
+    if is_worker:
+        # Для каждого улья проверяем коридоры
+        for home in mem.home_positions:
+            # Входной коридор (для муравьев БЕЗ еды)
+            entrance_corridor = get_entrance_corridor(home)
+            # Выходной коридор (для муравьев С едой)
+            exit_corridor = get_exit_corridor(home)
 
-                # Проверка принадлежности к коридорам
-                in_entrance = pos in entrance_corridor
-                in_exit = pos in exit_corridor
+            # Проверка принадлежности к коридорам
+            in_entrance = pos in entrance_corridor
+            in_exit = pos in exit_corridor
 
-                # Жесткие правила для коридоров:
-                if in_entrance and has_food and not is_full:
-                    # Входной коридор: нельзя с едой (кроме полной)
-                    score += ENTRANCE_CORRIDOR_PENALTY
+            # Жесткие правила для коридоров:
+            if in_entrance and has_food and not is_full:
+                # Входной коридор: нельзя с едой (кроме полной)
+                score += ENTRANCE_CORRIDOR_PENALTY
 
-                if in_exit and not has_food:
-                    # Выходной коридор: нельзя без еды
-                    score += EXIT_CORRIDOR_PENALTY
+            if in_exit and not has_food:
+                # Выходной коридор: нельзя без еды
+                score += EXIT_CORRIDOR_PENALTY
 
-                if in_entrance and is_full:
-                    # Полным муравьям в входном коридоре - бонус (они идут в улей)
-                    score += ENTRANCE_FULL_BONUS
+            if in_entrance and is_full:
+                # Полным муравьям в входном коридоре - бонус (они идут в улей)
+                score += ENTRANCE_FULL_BONUS
 
-                if in_exit and is_full:
-                    # Полным муравьям в выходном коридоре - штраф (они должны уходить)
-                    score += EXIT_CORRIDOR_PENALTY
+            if in_exit and is_full:
+                # Полным муравьям в выходном коридоре - штраф (они должны уходить)
+                score += EXIT_CORRIDOR_PENALTY
 
-        return score
+    #     # 5. Штраф за занятость клетки
+    # if ((x, y) in mem.enemies):
+    #     score += ENEMY_OCCUPIED_PENALTY
+    # if (x, y) in mem.ants and mem.ants[(x, y)]['type'] == 0:
+    #     score += FRIEND_OCCUPIED_PENALTY
+    return score
 
 # Новые константы для коридоров
 MAX_FOOD_CAPACITY = 10
