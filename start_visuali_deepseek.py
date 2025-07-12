@@ -1,7 +1,5 @@
 import time
-
 import pygame
-
 from load_game_state import load_game_log, list_available_rounds
 from save_game_state import save_game_state, clear_game_log
 from visual_deepseek_version import WIDTH, HEIGHT, HexMap, generate_test_json, BACKGROUND, TEXT_COLOR
@@ -33,13 +31,14 @@ def main():
     animation_speed = 0.5  # Скорость анимации (сегментов в секунду)
 
     def handle_round_input(text):
-        nonlocal current_round, game_log, hex_map, current_index
+        nonlocal current_round, game_log, hex_map, current_index, animation_timer
         # Просто используем текст как есть
         game_log = load_game_log(text)
         if game_log:
             current_round = text
             current_index = len(game_log) - 1
             hex_map = HexMap(game_log[current_index])
+            animation_timer = 0  # Сбрасываем таймер анимации
             return True
         return False
 
@@ -66,9 +65,6 @@ def main():
     while running:
         current_time = time.time()
         delta_time = clock.get_time() / 1000.0  # В секундах
-        current_time = time.time()
-
-
 
         # Автоматическое воспроизведение
         if auto_play and game_log:
@@ -125,24 +121,28 @@ def main():
                         current_index = min(current_index + 1, len(game_log) - 1)
                         if hex_map:
                             hex_map.load_from_json(game_log[current_index])
+                        animation_timer = 0  # Сбрасываем таймер
 
                     elif event.key == pygame.K_LEFT and game_log:
                         # Предыдущее состояние
                         current_index = max(current_index - 1, 0)
                         if hex_map:
                             hex_map.load_from_json(game_log[current_index])
+                        animation_timer = 0  # Сбрасываем таймер
 
                     elif event.key == pygame.K_HOME and game_log:
                         # Первое состояние
                         current_index = 0
                         if hex_map:
                             hex_map.load_from_json(game_log[current_index])
+                        animation_timer = 0  # Сбрасываем таймер
 
                     elif event.key == pygame.K_END and game_log:
                         # Последнее состояние
                         current_index = len(game_log) - 1
                         if hex_map:
                             hex_map.load_from_json(game_log[current_index])
+                        animation_timer = 0  # Сбрасываем таймер
 
                     elif event.key == pygame.K_SPACE and game_log:
                         # Вкл/выкл автоматическое воспроизведение
@@ -156,6 +156,7 @@ def main():
                     elif event.key == pygame.K_DOWN:
                         # Уменьшить скорость воспроизведения
                         replay_speed = max(replay_speed - 0.5, 0.5)
+
             # Добавляем управление анимацией
             if event.type == pygame.KEYDOWN and not input_active:
                 if event.key == pygame.K_a:
@@ -167,16 +168,9 @@ def main():
                 elif event.key == pygame.K_MINUS:
                     # Уменьшить скорость анимации
                     animation_speed = max(animation_speed - 0.1, 0.1)
+
         # Отрисовка
         screen.fill(BACKGROUND)
-
-        # Автоматическое воспроизведение
-        if auto_play and game_log:
-            if current_time - last_update > 1.0 / replay_speed:
-                current_index = (current_index + 1) % len(game_log)
-                if hex_map:
-                    hex_map.load_from_json(game_log[current_index])
-                last_update = current_time
 
         # Обновление анимации
         if hex_map:

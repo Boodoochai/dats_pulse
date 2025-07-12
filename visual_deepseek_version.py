@@ -331,7 +331,10 @@ class HexMap:
 
         # Обновляем видимость
         self.update_visibility()
-        self.moves = {}
+        self.moves = {}  # Словарь перемещений: {ant_id: [(q1, r1), (q2, r2), ...]}
+        self.current_paths = {}  # Текущие пути для анимации
+        self.animation_progress = 0  # Прогресс анимации (0-1)
+
         if "moves" in json_data:
             for move in json_data["moves"]:
                 ant_id = move["ant"]
@@ -339,10 +342,7 @@ class HexMap:
                 for pos in move["path"]:
                     path.append((pos["q"], pos["r"]))
                 self.moves[ant_id] = path
-
-        # Инициализация анимации
-        self.current_paths = self.moves.copy()
-        self.animation_progress = 0
+                self.current_paths[ant_id] = path
 
     def update_visibility(self):
         """Обновление видимости гексов на основе позиции юнитов и пятна"""
