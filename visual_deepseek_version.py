@@ -9,7 +9,7 @@ from test_version import AntProtocolClient
 
 # Инициализация Pygame
 pygame.init()
-WIDTH, HEIGHT = 2000, 800
+WIDTH, HEIGHT = 2500, 1200
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
 pygame.display.set_caption("AntProtocol Visualizer - Fixed Hex Grid")
 clock = pygame.time.Clock()
@@ -34,7 +34,7 @@ HEX_COLORS = {
 }
 
 # Параметры гексов
-HEX_SIZE = 30  # Радиус гекса (расстояние от центра до вершины)
+HEX_SIZE = 20  # Радиус гекса (расстояние от центра до вершины)
 
 
 def draw_colored_text(surface, font, text, color_map, position):

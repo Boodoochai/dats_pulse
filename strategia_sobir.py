@@ -122,7 +122,7 @@ def priyat(mem, ant, x, y) -> float:
     has_food = ant.get('food', {}).get('amount', 0) > 0
     is_full = ant.get('food', {}).get('amount', 0) >= MAX_FOOD_CAPACITY
 
-    if cell_pos in mem.home:
+    if pos in mem.home:
         if is_full:
             return 10000
         else:
